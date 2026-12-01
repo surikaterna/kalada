@@ -2,6 +2,8 @@ import { spawnSync } from "node:child_process";
 import { copyFile, cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
+import { assertExpressionSyntaxDependency } from "./expression-release-contract.js";
+import { plannedVersion, readReleasePlan } from "./read-release-plan.js";
 import { copyChangesetReleaseWorkspace, hasPendingReleases } from "./smoke-release-workspace.js";
 
 interface PackResult {
@@ -29,8 +31,12 @@ function run(command: string[], cwd: string): string {
   return result.stdout;
 }
 
-async function createReleasePlan(directory: string): Promise<void> {
+async function createReleasePlan(directory: string): Promise<string> {
   await copyChangesetReleaseWorkspace(root, directory);
+  const plan = await readReleasePlan(directory);
+  const expectedSyntax = await plannedVersion(directory, "syntax", plan);
+  const expectedCanonical = await plannedVersion(directory, "expression-syntax", plan);
+  const expectedHost = await plannedVersion(directory, "host", plan);
   if (await hasPendingReleases(directory))
     run([resolve(root, "node_modules/.bin/changeset"), "version"], directory);
   const syntax = JSON.parse(
@@ -38,21 +44,20 @@ async function createReleasePlan(directory: string): Promise<void> {
   );
   const core = JSON.parse(await readFile(join(directory, "packages/core/package.json"), "utf8"));
   const host = JSON.parse(await readFile(join(directory, "packages/host/package.json"), "utf8"));
-  if (syntax.version !== "0.1.0" || core.version !== "0.6.0" || host.version !== "0.1.0") {
+  if (
+    syntax.version !== expectedSyntax ||
+    core.version !== "0.6.0" ||
+    host.version !== expectedHost
+  ) {
     throw new Error(
       `Unexpected release versions: syntax ${syntax.version}, core ${core.version}, host ${host.version}`,
     );
   }
-  if (syntax.dependencies?.["@kalada/core"] !== "^0.6.0") {
-    throw new Error("Changesets did not rewrite syntax to the core 0.6 release line");
-  }
-  const expectedHostDependencies = {
-    "@kalada/core": "^0.6.0",
-    "@kalada/syntax": "^0.1.0",
-  };
-  if (JSON.stringify(host.dependencies) !== JSON.stringify(expectedHostDependencies)) {
-    throw new Error("Changesets did not rewrite host to the released core and syntax lines");
-  }
+  assertExpressionSyntaxDependency(syntax.dependencies, expectedCanonical);
+  assertExpressionSyntaxDependency(host.dependencies, expectedCanonical);
+  if (host.dependencies["@kalada/core"] !== "^0.6.0")
+    throw new Error("Host core dependency drifted");
+  return expectedSyntax;
 }
 
 function pack(directory: string, packageDirectory: string): PackResult {
@@ -65,11 +70,11 @@ function pack(directory: string, packageDirectory: string): PackResult {
   return result;
 }
 
-function assertManifest(archive: string): void {
+function assertManifest(archive: string, expectedVersion: string, canonicalVersion: string): void {
   const manifest = JSON.parse(run(["tar", "-xOf", archive, "package/package.json"], root));
   if (
     manifest.name !== "@kalada/syntax" ||
-    manifest.version !== "0.1.0" ||
+    manifest.version !== expectedVersion ||
     manifest.sideEffects !== false
   ) {
     throw new Error("Packed syntax identity metadata drifted");
@@ -77,9 +82,7 @@ function assertManifest(archive: string): void {
   if (JSON.stringify(Object.keys(manifest.exports)) !== JSON.stringify([".", "./package.json"])) {
     throw new Error("Packed syntax exports unintended entry points");
   }
-  if (JSON.stringify(manifest.dependencies) !== JSON.stringify({ "@kalada/core": "^0.6.0" })) {
-    throw new Error("Packed syntax dependency does not target core 0.6");
-  }
+  assertExpressionSyntaxDependency(manifest.dependencies, canonicalVersion);
 }
 
 function assertFiles(result: PackResult): void {
@@ -138,6 +141,8 @@ function runTypes(directory: string): void {
         resolve(root, "node_modules/.bin/tsc"),
         "--strict",
         "--noEmit",
+        "--lib",
+        "ES2024",
         "--target",
         "ES2022",
         "--module",
@@ -174,42 +179,74 @@ function assertSingleCore(directory: string): void {
     .filter((path) => path.endsWith("node_modules/@kalada/core"));
   if (installs.length !== 1)
     throw new Error(`Expected one core installation, received ${installs.length}`);
+  const canonical = run(
+    ["npm", "ls", "@kalada/expression-syntax", "--all", "--parseable"],
+    directory,
+  )
+    .trim()
+    .split("\n")
+    .filter((path) => path.endsWith("node_modules/@kalada/expression-syntax"));
+  if (canonical.length !== 1)
+    throw new Error(`Expected one canonical installation, received ${canonical.length}`);
+}
+
+function assertAliasArtifacts(archive: string): void {
+  for (const file of ["index.js", "index.cjs", "index.d.ts", "index.d.cts"]) {
+    const text = run(["tar", "-xOf", archive, `package/dist/${file}`], root);
+    if (!text.includes("@kalada/expression-syntax") || /WeakMap|WeakSet|class Parser/u.test(text))
+      throw new Error(`Compatibility artifact is not a pure canonical re-export: ${file}`);
+    if (file.includes(".d.") && text.trim() !== "export * from '@kalada/expression-syntax';")
+      throw new Error(`Compatibility declarations duplicated public types: ${file}`);
+  }
+}
+
+async function artifacts(directory: string): Promise<string[]> {
+  const release = join(directory, "release");
+  const expectedVersion = await createReleasePlan(release);
+  const core = pack(directory, join(release, "packages/core"));
+  const syntax = pack(directory, join(release, "packages/syntax"));
+  const canonical = pack(directory, join(release, "packages/expression-syntax"));
+  const canonicalArchive = join(directory, canonical.filename);
+  const canonicalManifest = JSON.parse(
+    run(["tar", "-xOf", canonicalArchive, "package/package.json"], root),
+  );
+  if (
+    canonicalManifest.name !== "@kalada/expression-syntax" ||
+    canonicalManifest.dependencies["@kalada/core"] !== "^0.6.0"
+  )
+    throw new Error("Canonical identity/dependency drifted");
+  const syntaxArchive = join(directory, syntax.filename);
+  assertManifest(syntaxArchive, expectedVersion, canonicalManifest.version);
+  for (const [result, archive] of [
+    [syntax, syntaxArchive],
+    [canonical, canonicalArchive],
+  ] as const) {
+    assertFiles(result);
+    assertRuntime(archive);
+  }
+  assertAliasArtifacts(syntaxArchive);
+  return [join(directory, core.filename), canonicalArchive, syntaxArchive];
 }
 
 async function main(): Promise<void> {
   const directory = await mkdtemp(join(tmpdir(), "kalada-syntax-smoke-"));
   try {
-    const release = join(directory, "release");
-    await createReleasePlan(release);
-    const core = pack(directory, join(release, "packages/core"));
-    const syntax = pack(directory, join(release, "packages/syntax"));
-    const syntaxArchive = join(directory, syntax.filename);
-    assertManifest(syntaxArchive);
-    assertFiles(syntax);
-    assertRuntime(syntaxArchive);
+    const archives = await artifacts(directory);
     const consumer = join(directory, "consumer");
     await cp(fixtures, consumer, { recursive: true });
     await createConsumer(consumer);
-    run(
-      [
-        "npm",
-        "install",
-        "--ignore-scripts",
-        "--no-audit",
-        "--no-fund",
-        join(directory, core.filename),
-        syntaxArchive,
-      ],
-      consumer,
-    );
+    run(["npm", "install", "--ignore-scripts", "--no-audit", "--no-fund", ...archives], consumer);
     assertSingleCore(consumer);
     if (browserOnly) await runBrowser(consumer);
     else {
       run(["node", "esm.mjs"], consumer);
       run(["node", "cjs.cjs"], consumer);
+      run(["node", "compatibility.mjs"], consumer);
       runTypes(consumer);
     }
-    console.log(`Packed syntax smoke passed: ${basename(syntaxArchive)}`);
+    console.log(
+      `Packed canonical/compatibility syntax smoke passed: ${archives.map((archive) => basename(archive)).join(", ")}`,
+    );
   } finally {
     await rm(directory, { recursive: true, force: true });
   }

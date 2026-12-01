@@ -18,7 +18,7 @@ const DEMO_DEPENDENCIES = {
   "@kalada/core": "workspace:*",
   "@kalada/host": "workspace:*",
   "@kalada/language-service": "workspace:*",
-  "@kalada/syntax": "workspace:*",
+  "@kalada/expression-syntax": "workspace:*",
   "@scheman/core": "2.0.0",
 };
 

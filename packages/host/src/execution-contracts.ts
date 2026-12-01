@@ -10,7 +10,7 @@ import type {
   KaladaParseResult,
   KaladaSourceMapEntry,
   KaladaSyntaxStaticType,
-} from "@kalada/syntax";
+} from "@kalada/expression-syntax";
 import type { CapabilityDeclaration, HostDiagnostic, NormalizedEnvironment } from "./contracts.js";
 import type { HostPath } from "./editor-types.js";
 

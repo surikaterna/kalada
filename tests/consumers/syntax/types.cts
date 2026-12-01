@@ -1,4 +1,10 @@
 import syntax = require("@kalada/syntax");
+import canonical = require("@kalada/expression-syntax");
+
+const mixed: canonical.KaladaParseResult = syntax.parseKaladaV1Expression("1 + 2");
+const reverse: syntax.KaladaParseResult = canonical.parseKaladaV1Expression("1 + 2");
+canonical.lowerKaladaV1Expression(mixed);
+syntax.lowerKaladaV1Expression(reverse);
 const direct: syntax.KaladaDirectLocationOutcome = syntax.checkKaladaV1DirectLocation(
   "line.quantity",
   {

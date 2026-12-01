@@ -112,7 +112,22 @@ async function baseFixture(repository: string): Promise<string> {
     { recursive: true },
   );
   await symlink(join(root, "node_modules"), join(repository, "node_modules"), "dir");
-  await put(repository, "package.json", { private: true, workspaces: ["packages/*"] });
+  await put(repository, "package.json", {
+    name: "release-fixture",
+    private: true,
+    workspaces: ["packages/*"],
+    packageManager: "bun@1.4.2",
+    devDependencies: {
+      "@changesets/cli": JSON.parse(await readFile(join(root, "package.json"), "utf8"))
+        .devDependencies["@changesets/cli"],
+    },
+  });
+  await put(
+    repository,
+    ".changeset/config.json",
+    await readFile(join(root, ".changeset/config.json"), "utf8"),
+  );
+  await put(repository, "bun.lock", await readFile(join(root, "bun.lock"), "utf8"));
   await put(
     repository,
     ".changeset/core.md",
@@ -124,6 +139,8 @@ async function baseFixture(repository: string): Promise<string> {
     "git",
     "add",
     "package.json",
+    ".changeset/config.json",
+    "bun.lock",
     ".changeset/core.md",
     ...names.map((name) => `packages/${name}/package.json`),
   );

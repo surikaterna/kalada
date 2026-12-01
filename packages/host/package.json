@@ -37,7 +37,7 @@
   },
   "dependencies": {
     "@kalada/core": "^0.6.0",
-    "@kalada/syntax": "^0.1.0"
+    "@kalada/expression-syntax": "^0.0.0"
   },
   "publishConfig": {
     "access": "public"

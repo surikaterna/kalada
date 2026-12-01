@@ -10,6 +10,14 @@ export default defineConfig({
         "packages/adapter-scheman/src/index.ts",
       ),
       "@kalada/core": resolve(import.meta.dirname, "packages/core/src/index.ts"),
+      "@kalada/expression-syntax": resolve(
+        import.meta.dirname,
+        "packages/expression-syntax/src/index.ts",
+      ),
+      "@kalada/expression-editor": resolve(
+        import.meta.dirname,
+        "packages/expression-editor/src/index.ts",
+      ),
       "@kalada/host": resolve(import.meta.dirname, "packages/host/src/index.ts"),
       "@kalada/language-service": resolve(
         import.meta.dirname,

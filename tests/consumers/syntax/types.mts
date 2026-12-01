@@ -63,3 +63,11 @@ if (lowered.ok) {
   void entries;
   void [resultType, semantics];
 }
+
+import * as canonical from "@kalada/expression-syntax";
+import * as legacy from "@kalada/syntax";
+
+const mixed: canonical.KaladaParseResult = legacy.parseKaladaV1Expression("1 + 2");
+const reverse: legacy.KaladaParseResult = canonical.parseKaladaV1Expression("1 + 2");
+canonical.lowerKaladaV1Expression(mixed);
+legacy.lowerKaladaV1Expression(reverse);

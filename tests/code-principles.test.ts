@@ -7,11 +7,26 @@ const sourceRoots = [
   resolve(import.meta.dirname, "../packages/adapter-scheman/src"),
   resolve(import.meta.dirname, "../packages/codemirror/src"),
   resolve(import.meta.dirname, "../packages/core/src"),
+  resolve(import.meta.dirname, "../packages/expression-editor/src"),
+  resolve(import.meta.dirname, "../packages/expression-syntax/src"),
   resolve(import.meta.dirname, "../packages/host/src"),
   resolve(import.meta.dirname, "../packages/language-service/src"),
   resolve(import.meta.dirname, "../packages/projection/src"),
   resolve(import.meta.dirname, "../packages/syntax/src"),
   resolve(import.meta.dirname, "../scripts/changeset-policy"),
+];
+const additionalSources = [
+  resolve(import.meta.dirname, "../scripts/expression-editor-package-smoke.ts"),
+  resolve(import.meta.dirname, "../scripts/read-release-plan.ts"),
+  resolve(import.meta.dirname, "../scripts/expression-release-contract.ts"),
+  resolve(import.meta.dirname, "../scripts/expression-release-evolution-smoke.ts"),
+  resolve(import.meta.dirname, "../scripts/prepare-smoke-release.ts"),
+  resolve(import.meta.dirname, "../scripts/packed-release-contract.ts"),
+  resolve(import.meta.dirname, "../scripts/provider-routing-release-evolution-smoke.ts"),
+  resolve(import.meta.dirname, "../scripts/provider-routing-packed-consumers.ts"),
+  resolve(import.meta.dirname, "../scripts/syntax-package-smoke.ts"),
+  resolve(import.meta.dirname, "../scripts/release-integrity.ts"),
+  resolve(import.meta.dirname, "../scripts/release-plan-snapshot.ts"),
 ];
 const nestedKinds = new Set([
   ts.SyntaxKind.ForStatement,
@@ -59,7 +74,11 @@ function functions(file: ts.SourceFile): ts.SignatureDeclaration[] {
 
 describe("production code principles", () => {
   it("limits file and function size and nesting", async () => {
-    for (const path of (await Promise.all(sourceRoots.map(sourceFiles))).flat()) {
+    const paths = [
+      ...(await Promise.all(sourceRoots.map(sourceFiles))).flat(),
+      ...additionalSources,
+    ];
+    for (const path of paths) {
       const text = await readFile(path, "utf8");
       const file = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true);
       expect(text.split("\n").length, `${path} lines`).toBeLessThanOrEqual(400);

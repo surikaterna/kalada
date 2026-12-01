@@ -12,6 +12,7 @@ import { tmpdir } from "node:os";
 import { dirname, isAbsolute, relative, resolve } from "node:path";
 import * as ts from "typescript";
 import { describe, expect, it } from "vitest";
+import { assertWorkspaceCaret } from "../scripts/expression-release-contract.js";
 import { importsModule, isModuleCall, moduleSpecifier } from "./module-specifiers.js";
 
 const root = resolve(import.meta.dirname, "..");
@@ -96,16 +97,23 @@ async function readJson(path: string): Promise<Record<string, unknown>> {
   return JSON.parse(await readFile(path, "utf8")) as Record<string, unknown>;
 }
 
-async function internalDependencies(names: readonly string[]): Promise<Record<string, string>> {
-  const entries = await Promise.all(
+async function assertInternalDependencies(
+  dependencies: Record<string, string>,
+  names: readonly string[],
+): Promise<void> {
+  expect(Object.keys(dependencies).sort()).toEqual(names.map((name) => `@kalada/${name}`).sort());
+  await Promise.all(
     names.map(async (name) => {
       const manifest = await readJson(resolve(root, "packages", name, "package.json"));
       expect(manifest.name).toBe(`@kalada/${name}`);
       expect(manifest.version).toMatch(/^\d+\.\d+\.\d+$/u);
-      return [`@kalada/${name}`, `^${manifest.version}`];
+      assertWorkspaceCaret(
+        dependencies[`@kalada/${name}`],
+        String(manifest.version),
+        name === "core" ? "0.6.0" : "0.1.0",
+      );
     }),
   );
-  return Object.fromEntries(entries);
 }
 
 describe("package boundaries", () => {
@@ -120,6 +128,8 @@ describe("package boundaries", () => {
       "adapter-scheman",
       "codemirror",
       "core",
+      "expression-editor",
+      "expression-syntax",
       "host",
       "language-service",
       "projection",
@@ -263,7 +273,10 @@ describe("package boundaries", () => {
 
   it("keeps host limited to Kalada dependencies and free of schema vendors", async () => {
     const manifest = await readJson(resolve(host, "package.json"));
-    expect(manifest.dependencies).toEqual(await internalDependencies(["core", "syntax"]));
+    await assertInternalDependencies(manifest.dependencies as Record<string, string>, [
+      "core",
+      "expression-syntax",
+    ]);
     for (const field of ["optionalDependencies", "peerDependencies"]) {
       expect(manifest[field], field).toBeUndefined();
     }
@@ -272,7 +285,11 @@ describe("package boundaries", () => {
 
   it("keeps language service on public Kalada dependencies", async () => {
     const manifest = await readJson(resolve(languageService, "package.json"));
-    expect(manifest.dependencies).toEqual(await internalDependencies(["core", "host", "syntax"]));
+    await assertInternalDependencies(manifest.dependencies as Record<string, string>, [
+      "core",
+      "host",
+      "expression-syntax",
+    ]);
     const hostSource = await readFile(resolve(host, "src/index.ts"), "utf8");
     expect(hostSource).not.toContain("@kalada/language-service");
     const source = await productionSource(resolve(languageService, "src"));
@@ -291,7 +308,7 @@ describe("package boundaries", () => {
     expect(source).not.toMatch(/codemirror|vscode|json-rpc|node:fs|node:net|\.evaluate\s*\(/iu);
     const imports = [...source.matchAll(/from\s+["']([^"']+)["']/gu)].map((match) => match[1]);
     expect(imports.filter((name) => name?.startsWith("@"))).toEqual(
-      expect.arrayContaining(["@kalada/core", "@kalada/host", "@kalada/syntax"]),
+      expect.arrayContaining(["@kalada/core", "@kalada/host", "@kalada/expression-syntax"]),
     );
     expect(imports.every((name) => name?.startsWith(".") || name?.startsWith("@kalada/"))).toBe(
       true,
@@ -329,7 +346,12 @@ describe("package boundaries", () => {
       readonly lib?: readonly string[];
     };
     expect(codeMirrorCompiler.lib).toContain("DOM");
-    for (const directory of [core, host, languageService]) {
+    for (const directory of [
+      core,
+      host,
+      languageService,
+      resolve(root, "packages/expression-syntax"),
+    ]) {
       const config = await readJson(resolve(directory, "tsconfig.json"));
       const compiler = config.compilerOptions as { readonly lib?: readonly string[] };
       expect(compiler.lib).toBeUndefined();

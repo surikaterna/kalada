@@ -1,5 +1,5 @@
+import { formatKaladaV1Expression, type KaladaSyntaxDiagnostic } from "@kalada/expression-syntax";
 import type { Utf16Position } from "@kalada/host";
-import { formatKaladaV1Expression, type KaladaSyntaxDiagnostic } from "@kalada/syntax";
 import { runAnalysisPhases } from "./analysis.js";
 import type {
   AnalysisOutcome,

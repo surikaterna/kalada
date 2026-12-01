@@ -11,6 +11,8 @@
     "baseUrl": ".",
     "paths": {
       "@kalada/core": ["packages/core/src/index.ts"],
+      "@kalada/expression-syntax": ["packages/expression-syntax/src/index.ts"],
+      "@kalada/expression-editor": ["packages/expression-editor/src/index.ts"],
       "@kalada/codemirror": ["packages/codemirror/src/index.ts"],
       "@kalada/adapter-scheman": ["packages/adapter-scheman/src/index.ts"],
       "@kalada/host": ["packages/host/src/index.ts"],

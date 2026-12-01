@@ -1,9 +1,17 @@
+import * as canonical from "@kalada/expression-syntax";
 import {
   experimentalParseKaladaV1GuestExpressionPrefix,
   formatKaladaV1Expression,
   lowerKaladaV1Expression,
   parseKaladaV1Expression,
 } from "@kalada/syntax";
+
+if (parseKaladaV1Expression !== canonical.parseKaladaV1Expression)
+  throw new Error("Browser alias duplicated canonical parser");
+if (!canonical.lowerKaladaV1Expression(parseKaladaV1Expression("1 + 2")).ok)
+  throw new Error("Browser old parse/new lower lost provenance");
+if (!lowerKaladaV1Expression(canonical.parseKaladaV1Expression("1 + 2")).ok)
+  throw new Error("Browser new parse/old lower lost provenance");
 
 const parsed = parseKaladaV1Expression("(1+2)*3");
 const lowered = lowerKaladaV1Expression(parsed);

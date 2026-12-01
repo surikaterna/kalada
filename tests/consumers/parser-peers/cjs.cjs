@@ -1,5 +1,7 @@
 const { createCompositionRouter } = require("@kalada/provider-routing");
-const { experimentalParseKaladaV1GuestExpressionPrefix: parse } = require("@kalada/syntax");
+const {
+  experimentalParseKaladaV1GuestExpressionPrefix: parse,
+} = require("@kalada/expression-syntax");
 const guest = {
   languageId: "kalada",
   parse({ snapshot, start, meter }) {

@@ -3,7 +3,7 @@ import type {
   KaladaSourceMapEntry,
   KaladaSourceRange,
   KaladaSyntaxDiagnostic,
-} from "@kalada/syntax";
+} from "@kalada/expression-syntax";
 import type { HostDiagnostic, HostDiagnosticPhase, ProvenanceEntry } from "./contracts.js";
 import type { HostExecutionDiagnosticCode, HostExpressionSource } from "./execution-contracts.js";
 

@@ -1,5 +1,10 @@
 import type { JsonValue, KaladaV1Program } from "@kalada/core";
 import type {
+  KaladaParseResult,
+  KaladaSourceMapEntry,
+  KaladaSyntaxStaticType,
+} from "@kalada/expression-syntax";
+import type {
   DescribeEnvironmentResult,
   EditorNode,
   EditorScalarName,
@@ -10,11 +15,6 @@ import type {
   Utf16Position,
   Utf16Range,
 } from "@kalada/host";
-import type {
-  KaladaParseResult,
-  KaladaSourceMapEntry,
-  KaladaSyntaxStaticType,
-} from "@kalada/syntax";
 
 export interface DocumentIdentity {
   readonly uri: string;

@@ -1,4 +1,4 @@
-import { formatKaladaV1Expression } from "@kalada/syntax";
+import { formatKaladaV1Expression } from "@kalada/expression-syntax";
 import { describe, expect, it } from "vitest";
 import { createLanguageService } from "./index.js";
 import { validEnvironment } from "./test-support.js";

@@ -1,5 +1,5 @@
 import routing = require("@kalada/provider-routing");
-import syntax = require("@kalada/syntax");
+import syntax = require("@kalada/expression-syntax");
 const profile: routing.CompositionProfile = {
   version: 1,
   hostLanguageId: "host",

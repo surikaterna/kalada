@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { lowerKaladaV1Expression } from "../packages/syntax/src/lower.js";
-import type { KaladaParseResult } from "../packages/syntax/src/public-types.js";
+import { lowerKaladaV1Expression } from "../packages/expression-syntax/src/lower.js";
+import type { KaladaParseResult } from "../packages/expression-syntax/src/public-types.js";
 import { type GuestResult, Meter } from "./fixtures/host-profile.js";
 import { type RecoveryRequest, recoverHost } from "./fixtures/host-recovery.js";
 import { kaladaGuest } from "./fixtures/kalada-guest.js";

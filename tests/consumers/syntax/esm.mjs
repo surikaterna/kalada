@@ -10,6 +10,7 @@ import {
 
 const expected = [
   "checkKaladaV1DirectLocation",
+  "classifyKaladaV1Expression",
   "DEFAULT_KALADA_SYNTAX_LIMITS",
   "KALADA_SYNTAX_DIAGNOSTIC_MESSAGES",
   "MAXIMUM_KALADA_SYNTAX_LIMITS",

@@ -5,6 +5,8 @@ import { tmpdir } from "node:os";
 import { basename, extname, join, resolve } from "node:path";
 import type { CompletionOutcome } from "@kalada/language-service";
 import { chromium } from "playwright";
+import { assertWorkspaceCaret } from "./expression-release-contract.js";
+import { plannedVersion, readReleasePlan } from "./read-release-plan.js";
 import { copyChangesetReleaseWorkspace, hasPendingReleases } from "./smoke-release-workspace.js";
 
 declare global {
@@ -62,17 +64,22 @@ function run(command: string[], cwd: string): string {
 
 async function createRelease(directory: string): Promise<void> {
   await copyChangesetReleaseWorkspace(root, directory);
+  const plan = await readReleasePlan(directory);
+  const expectedVersion = await plannedVersion(directory, "codemirror", plan);
+  const lsVersion = await plannedVersion(directory, "language-service", plan);
   if (await hasPendingReleases(directory))
     run([resolve(root, "node_modules/.bin/changeset"), "version"], directory);
   const manifest = JSON.parse(
     await readFile(join(directory, "packages/codemirror/package.json"), "utf8"),
   );
   if (
-    manifest.version !== "0.2.0" ||
-    manifest.dependencies["@kalada/language-service"] !== "^0.1.0"
+    manifest.version !== expectedVersion ||
+    JSON.stringify(Object.keys(manifest.dependencies)) !==
+      JSON.stringify(["@kalada/language-service"])
   ) {
     throw new Error("Unexpected CodeMirror release plan");
   }
+  assertWorkspaceCaret(manifest.dependencies["@kalada/language-service"], lsVersion, "0.1.0");
 }
 
 function pack(directory: string, packageDirectory: string): PackResult {
@@ -111,7 +118,7 @@ function assertPackage(result: PackResult, archive: string): void {
 }
 
 async function runNeutralIsolation(directory: string): Promise<void> {
-  const names = ["core", "syntax", "host", "language-service"];
+  const names = ["core", "expression-syntax", "host", "language-service"];
   for (const name of names)
     await rename(join(directory, "node_modules/@kalada", name), join(directory, `hidden-${name}`));
   try {
@@ -308,7 +315,7 @@ async function main(): Promise<void> {
   try {
     const release = join(directory, "release");
     await createRelease(release);
-    const names = ["core", "syntax", "host", "language-service", "codemirror"];
+    const names = ["core", "expression-syntax", "host", "language-service", "codemirror"];
     const packages = names.map((name) => pack(directory, join(release, "packages", name)));
     const archive = join(directory, packages[4]?.filename ?? "");
     if (!packages[4]) throw new Error("CodeMirror package was not packed");

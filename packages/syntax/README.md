@@ -1,98 +1,22 @@
-# `@kalada/syntax`
+# @kalada/syntax (deprecated compatibility package)
 
-Dependency-light, browser-safe source tooling for Kalada v1 expressions. The package provides a
-lossless token stream and typed CST, deterministic diagnostics and formatting, and lowering to the
-canonical `@kalada/core` program contract.
+Use [`@kalada/expression-syntax`](../expression-syntax/README.md) for new code.
+This package remains available during the migration window and directly re-exports
+every public runtime API and type from the canonical package. No parser, provenance
+store, or core value brand is duplicated here. Removal requires a future breaking
+release; this additive minor release removes no public API.
 
-```ts
-import {
-  formatKaladaV1Expression,
-  lowerKaladaV1Expression,
-  parseKaladaV1Expression,
-} from "@kalada/syntax";
+Replace imports from `@kalada/syntax` with `@kalada/expression-syntax` and declare
+the canonical package as a direct dependency. API names, CST shapes, UTF-16 offsets,
+guest-prefix parsing, formatting, lowering, semantic queries, direct locations,
+and classification are unchanged. Private source paths were never public exports.
 
-const parsed = parseKaladaV1Expression("price * quantity");
-const lowered = lowerKaladaV1Expression(parsed, {
-  references: {
-    price: { reference: "price", type: { kind: "primitive-type", name: "number" } },
-    quantity: { reference: "quantity", type: { kind: "primitive-type", name: "number" } },
-  },
-});
-const formatted = formatKaladaV1Expression("price*quantity");
-```
+Old and new imports of the same module format share the canonical implementation
+and its immutable provenance. As before, ESM and CommonJS load separate parser
+instances: parse results cannot cross that format boundary. Core's existing
+cross-format value-brand wrapper remains unchanged. Do not serialize or clone
+parse results to transfer provenance; parse and lower in the same format.
 
-### Experimental guest-owned expression prefix
-
-`experimentalParseKaladaV1GuestExpressionPrefix(source, start, options?)` is an opt-in
-**provisional** public entry for a host that has *already declared* a Kalada expression slot.
-`start` is the UTF-16 offset immediately after the host opener in the **original document**;
-no host grammar is detected or registered by syntax. For example:
-
-```ts
-import { experimentalParseKaladaV1GuestExpressionPrefix, lowerKaladaV1Expression } from "@kalada/syntax";
-
-const source = 'text ${price + 1} after';
-const guest = experimentalParseKaladaV1GuestExpressionPrefix(source, source.indexOf("${") + 2);
-if (guest.ok && source[guest.stop] === "}" && guest.parsed) {
-  const lowered = lowerKaladaV1Expression(guest.parsed);
-  // The host owns and consumes the closing brace; lowering does not evaluate values.
-}
-```
-
-The immutable `ExperimentalKaladaV1GuestPrefixResult` reports `ok`, `range` (half-open
-`[start, stop)`), `stop`, `reason`, `diagnostics` and `parsed` (a parse result against the
-original document with absolute UTF-16 token/CST/diagnostic and lowering source-map ranges).
-The guest stops *before* the first outer `}` outside a supported double-quoted string;
-whitespace before it belongs to the guest. `ok` only means a complete, currently supported
-Kalada expression ended at that boundary without syntax diagnostics. The host **must** check
-`source[stop] === "}"` and its own slot rules before consuming anything or authorizing
-lowering/emission; `parsed` on failure is recovery data, **not** permission to emit.
-Reasons are `outer-brace`, `unmatched-parentheses`, `unsupported-comment`,
-`unsupported-quote`, `eof`, `limit`, or `invalid-start`. Unsupported comments, single quotes,
-backticks and brace forms fail closed today; this is not a promise to exclude them from future
-Kalada grammar. An unterminated supported double string may obscure a host brace; bounded
-scanning fails closed rather than guessing ownership. `options.limits` uses the same validated
-syntax limits as whole-expression parsing (including source-window, token and diagnostic
-budgets); no evaluator is invoked. The API name and shape may change before stabilization.
-This is not a Formbar/FSX parser, automatic host integration, or a replacement for
-`parseKaladaV1Expression`.
-
-Successful lowering returns the canonical `program`, its `sourceMap`, and syntax's authoritative
-`resultType`. The result projection is `"dynamic"` or a core `KaladaType`; internal uncertainty such
-as an option with an unknown payload is projected as `"dynamic"`.
-
-`queryKaladaV1Semantics(parsed, options?)` reports immutable subtree types, field-access support, and
-operator support from the same lowering dispatch internals. It retains useful complete-child facts in
-recovered incomplete source without adding grammar or evaluating values.
-
-The frozen initial grammar includes literals, ASCII references, grouping, field navigation,
-arithmetic, comparisons, membership, strict boolean operators, Option coalescing, and ternary
-conditionals. Calls, arrays/objects, constructors, match, functions, imports, and modules are
-intentionally not source forms in this release.
-
-Ranges are half-open UTF-16 offsets. Supplying `references` closes the source environment; omitted
-names then fail lowering. Structured references require a matching `coreOptions.reference` codec.
-# Direct WRITE-context locations
-
-`checkKaladaV1DirectLocation(source, { bindings })` reparses the **entire** expression and checks a bare bound identifier or a non-optional static dotted chain. For example:
-
-```ts
-import { checkKaladaV1DirectLocation } from "@kalada/syntax";
-
-const result = checkKaladaV1DirectLocation("(line.quantity)", {
-  bindings: {
-    line: {
-      target: { namespace: "data", scope: "line", segments: [] },
-      type: { kind: "primitive-type", name: "json" },
-      writable: true,
-      properties: {
-        quantity: { type: { kind: "primitive-type", name: "number" }, writable: true },
-      },
-    },
-  },
-});
-// On success: { target: { namespace: "data", scope: "line", segments: ["quantity"] },
-//               type: { kind: "primitive-type", name: "number" }, range: { start: 0, end: 15 } }
-```
-
-Bindings and each traversed property's type and writability must be supplied by a trusted host. A read-context reference, `queryKaladaV1Semantics` field type (`dynamic`), spelling, a caller-provided CST, or a lowered value program is **not** WRITE authority. The checker rejects missing or unsafe metadata, optional/dynamic/computed/index/conditional expressions and recovered parse input. The frozen result is static evidence, **not** a serialized write capability or runtime authorization. Formbar #195/#185 must reauthorize namespace, scope, path, type and writability against current host state **at use time**; Kalada does not perform mutation or evaluator writes.
+The source manifest remains at `0.1.0`; the pending Changeset plans compatibility
+release `0.2.0`, depending on canonical `^0.1.0`. Version generation belongs to the
+normal release workflow, not to this source migration.
