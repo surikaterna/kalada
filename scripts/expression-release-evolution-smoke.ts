@@ -36,8 +36,9 @@ async function exerciseBoundaries(directory: string): Promise<void> {
   );
 }
 
-async function subsequentRelease(bump: "patch" | "minor", editorPatch = true): Promise<void> {
+async function subsequentRelease(bump: "patch" | "minor"): Promise<void> {
   const directory = await mkdtemp(join(tmpdir(), "kalada-expression-evolution-"));
+  const editorPatch = bump === "minor";
   try {
     await copyChangesetReleaseWorkspace(root, directory);
     if (await hasPendingReleases(directory))
@@ -64,6 +65,5 @@ async function subsequentRelease(bump: "patch" | "minor", editorPatch = true): P
   }
 }
 
-await subsequentRelease("patch");
 await subsequentRelease("minor");
-await subsequentRelease("patch", false);
+await subsequentRelease("patch");

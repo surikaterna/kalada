@@ -190,7 +190,7 @@ async function browserSmoke(consumer: string): Promise<void> {
       if (result !== "passed" || errors.length)
         throw new Error(`Browser failed: ${result}; ${errors}`);
       console.log(
-        "Chromium: document-only local errors, canonical CRLF, standalone/embedded edit, refresh, stale rejection, palette and destroy passed",
+        "Chromium: canonical CRLF, standalone/embedded edit, refresh, stale rejection, palette and destroy passed",
       );
     } finally {
       await browser.close();

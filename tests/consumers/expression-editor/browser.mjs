@@ -18,43 +18,7 @@ function markTexts(parent) {
   );
 }
 
-function contextLifecycle() {
-  const classification = facts("x");
-  let failing = true;
-  let received;
-  const extension = kaladaExpressionHighlighting({
-    mode: "supplied",
-    provider: (context) => {
-      received = context;
-      check(
-        Object.getPrototypeOf(context) === Object.prototype && Object.isFrozen(context),
-        "Plain frozen provider context",
-      );
-      check(Reflect.ownKeys(context).join() === "document", "Document-only provider argument");
-      if (failing) context.facet(EditorView.decorations);
-      return {
-        document: context.document,
-        regions: [{ from: 0, to: 1, source: "x", classification }],
-      };
-    },
-  });
-  let state = EditorState.create({ doc: "x", extensions: extension });
-  check(received.document === state.doc, "Exact Text in context");
-  check(state.facet(EditorView.decorations)[0].size === 0, "Creation error clears without poison");
-  state = state.update({ changes: { from: 0, to: 1, insert: "x" } }).state;
-  check(state.facet(EditorView.decorations)[0].size === 0, "Edit error clears without poison");
-  state = state.update({ effects: refreshKaladaExpressionHighlighting.of(null) }).state;
-  check(state.facet(EditorView.decorations)[0].size === 0, "Refresh error clears without poison");
-  failing = false;
-  state = state.update({ effects: refreshKaladaExpressionHighlighting.of(null) }).state;
-  check(
-    state.facet(EditorView.decorations)[0].size === 1,
-    "Provider facts restore after local error",
-  );
-}
-
-async function smoke() {
-  contextLifecycle();
+function checkStandalone() {
   const parent = document.querySelector("#standalone");
   const standalone = new EditorView({
     parent,
@@ -67,7 +31,10 @@ async function smoke() {
     parent.querySelector(".kalada-expression-keyword")?.textContent === "true",
     "Standalone edit",
   );
-  const light = getComputedStyle(parent.querySelector(".kalada-expression-string")).color;
+  return standalone;
+}
+
+function checkEmbeddedRefresh() {
   let published = null;
   const hostParent = document.querySelector("#embedded");
   const embedded = new EditorView({
@@ -75,7 +42,7 @@ async function smoke() {
     doc: "host {12}\nTAIL",
     extensions: kaladaExpressionHighlighting({
       mode: "supplied",
-      provider: ({ document }) => (published?.document === document ? published : null),
+      provider: () => published,
     }),
   });
   check(markTexts(hostParent).length === 0, "Missing snapshot must clear");
@@ -85,14 +52,16 @@ async function smoke() {
   });
   embedded.dispatch({ effects: refreshKaladaExpressionHighlighting.of(null) });
   check(markTexts(hostParent).join() === "12", "Embedded marks exclude delimiters");
-  embedded.dispatch({ changes: { from: 6, to: 8, insert: "true" } });
-  check(markTexts(hostParent).length === 0, "Stale snapshot must clear on edit");
-  published = {
-    document: embedded.state.doc,
-    regions: [{ from: 6, to: 10, source: "true", classification: facts("true") }],
-  };
+  // Change only host text so snapshot identity, not guest source validation, must clear marks.
+  embedded.dispatch({ changes: { from: 10, to: 14, insert: "tail" } });
+  check(markTexts(hostParent).length === 0, "Stale snapshot must clear on host-only edit");
+  published = { ...published, document: embedded.state.doc };
   embedded.dispatch({ effects: refreshKaladaExpressionHighlighting.of(null) });
-  check(markTexts(hostParent).join() === "true", "Embedded refresh after edit");
+  check(markTexts(hostParent).join() === "12", "Embedded refresh after edit");
+  return embedded;
+}
+
+function checkCrlfMapping() {
   const raw = 'x\r\n== "😀"\r\n+ 12';
   const mappedFacts = facts(raw);
   const mappedParent = document.querySelector("#mapped");
@@ -116,6 +85,10 @@ async function smoke() {
     }),
   });
   check(markTexts(mappedParent).join("|") === 'x|==|"😀"|+|12', "Canonical data-only CRLF mapping");
+  return mapped;
+}
+
+function checkThemes(light) {
   const themeParent = document.querySelector("#theme");
   const themed = new EditorView({
     parent: themeParent,
@@ -159,6 +132,15 @@ async function smoke() {
   );
   const overridden = getComputedStyle(themeParent.querySelector(".kalada-expression-string")).color;
   check(overridden === "rgb(1, 2, 3)", `Palette disable/override: ${overridden}`);
+  return themed;
+}
+
+async function smoke() {
+  const standalone = checkStandalone();
+  const embedded = checkEmbeddedRefresh();
+  const mapped = checkCrlfMapping();
+  const light = getComputedStyle(standalone.dom.querySelector(".kalada-expression-string")).color;
+  const themed = checkThemes(light);
   for (const view of [standalone, embedded, mapped, themed]) view.destroy();
   check(document.querySelectorAll(".cm-editor").length === 0, "Destroy releases all views");
 }

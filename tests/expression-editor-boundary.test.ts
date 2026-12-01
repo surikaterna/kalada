@@ -90,13 +90,14 @@ describe("expression-editor package boundary", () => {
       for (const command of [
         "bun run expression-editor:smoke",
         "bun run expression-editor:browser-smoke",
-        "bun run expression-syntax:smoke",
-        "bun run expression-syntax:browser-smoke",
+        "bun run syntax:smoke",
+        "bun run syntax:browser-smoke",
       ]) {
         expect(workflow).toContain(command);
         if (name === "release.yml")
           expect(workflow.indexOf(command)).toBeLessThan(workflow.indexOf("publish-script:"));
       }
+      expect(workflow).not.toContain("bun run expression-syntax:");
     }
     const manifest = JSON.parse(
       await readFile(resolve(root, "packages/expression-editor/package.json"), "utf8"),

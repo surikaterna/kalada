@@ -49,11 +49,11 @@ bun run package:smoke
 bun run projection:smoke
 bun run syntax:smoke
 bun run syntax:browser-smoke
-bun run expression-syntax:smoke
-bun run expression-syntax:browser-smoke
 bun run expression-editor:smoke
 bun run expression-editor:browser-smoke
 ```
+
+The two `syntax:*smoke` commands cover both canonical and compatibility packages.
 
 Changes to publishable packages require a Changeset. Publication is owned by the protected
 GitHub Actions release workflow and npm trusted publishing; local or manual publication is not

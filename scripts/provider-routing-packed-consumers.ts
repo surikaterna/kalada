@@ -14,6 +14,7 @@ const root = resolve(import.meta.dirname, "..");
 const workspace = resolve(
   process.argv.find((arg) => arg.startsWith("--workspace="))?.slice(12) ?? root,
 );
+const expectUnchangedRouter = process.argv.includes("--expect-unchanged-router");
 const fixtures = resolve(root, "tests/consumers");
 const names = ["provider-routing", "core", "expression-syntax", "host", "language-service"];
 const bare = ["provider-routing"];
@@ -293,6 +294,10 @@ async function packPlannedRouter(
   expectedVersion: string,
 ): Promise<{ archive: string; version: string }> {
   const source = await manifest(join(workspace, "packages/provider-routing/package.json"));
+  if (expectUnchangedRouter && expectedVersion !== source.version)
+    throw new Error(
+      `Unrelated release planned a router bump: ${source.version} -> ${expectedVersion}`,
+    );
   const planned = await manifest(join(location, "packages/provider-routing/package.json"));
   assertRouterRelease(source, planned, expectedVersion);
   const router = await pack(directory, join(location, "packages/provider-routing"));
