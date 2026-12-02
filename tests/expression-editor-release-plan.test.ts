@@ -23,13 +23,15 @@ it("plans the bootstrap release read-only without changing source versions", asy
   const manifest = JSON.parse(before);
   const plan = await readReleasePlan(root);
   if (manifest.version === "0.0.0") {
-    const versions = Object.fromEntries(plan.map(({ name, newVersion }) => [name, newVersion]));
-    expect(versions).toMatchObject({
+    const versions = Object.fromEntries(
+      plan.filter(({ type }) => type !== "none").map(({ name, newVersion }) => [name, newVersion]),
+    );
+    expect(versions).toEqual({
       "@kalada/expression-syntax": "0.1.0",
-      "@kalada/syntax": "0.2.0",
       "@kalada/expression-editor": "0.1.0",
       "@kalada/host": "0.1.1",
       "@kalada/language-service": "0.1.1",
+      "@kalada/codemirror": "0.2.1",
     });
     expect(manifest.dependencies).toEqual({ "@kalada/expression-syntax": "^0.0.0" });
   }
@@ -55,7 +57,6 @@ async function subsequentFixture(directory: string, bump: string): Promise<void>
   for (const [name, version, dependencies] of [
     ["expression-syntax", "0.1.3", {}],
     ["expression-editor", "0.1.2", { "@kalada/expression-syntax": "^0.1.3" }],
-    ["syntax", "0.2.1", { "@kalada/expression-syntax": "^0.1.3" }],
   ] as const) {
     await mkdir(join(directory, "packages", name), { recursive: true });
     await writeFile(
@@ -84,14 +85,12 @@ it.each(["patch", "minor"])(
         encoding: "utf8",
       });
       expect(result.status, result.stdout + result.stderr).toBe(0);
-      for (const name of ["expression-editor", "syntax"]) {
-        const manifest = JSON.parse(
-          await readFile(join(directory, "packages", name, "package.json"), "utf8"),
-        );
-        expect(() =>
-          assertExpressionSyntaxDependency(manifest.dependencies, canonicalVersion),
-        ).not.toThrow();
-      }
+      const manifest = JSON.parse(
+        await readFile(join(directory, "packages/expression-editor/package.json"), "utf8"),
+      );
+      expect(() =>
+        assertExpressionSyntaxDependency(manifest.dependencies, canonicalVersion),
+      ).not.toThrow();
     } finally {
       await rm(directory, { recursive: true, force: true });
     }

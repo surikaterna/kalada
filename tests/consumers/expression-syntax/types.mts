@@ -1,20 +1,24 @@
 import type {
   ExperimentalKaladaV1GuestPrefixResult,
   KaladaDirectLocationOutcome,
+  KaladaExpressionClassification,
   KaladaParseResult,
   KaladaSemanticQueryResult,
   KaladaSourceMapEntry,
   KaladaSyntaxStaticType,
-} from "@kalada/syntax";
+} from "@kalada/expression-syntax";
 import {
   checkKaladaV1DirectLocation,
+  classifyKaladaV1Expression,
   experimentalParseKaladaV1GuestExpressionPrefix,
   lowerKaladaV1Expression,
   parseKaladaV1Expression,
   queryKaladaV1Semantics,
-} from "@kalada/syntax";
+} from "@kalada/expression-syntax";
 
 const parsed: KaladaParseResult = parseKaladaV1Expression("item");
+const classification: KaladaExpressionClassification = classifyKaladaV1Expression(parsed);
+void classification.spans;
 const direct: KaladaDirectLocationOutcome = checkKaladaV1DirectLocation("line.quantity", {
   bindings: {
     line: {
@@ -63,11 +67,3 @@ if (lowered.ok) {
   void entries;
   void [resultType, semantics];
 }
-
-import * as canonical from "@kalada/expression-syntax";
-import * as legacy from "@kalada/syntax";
-
-const mixed: canonical.KaladaParseResult = legacy.parseKaladaV1Expression("1 + 2");
-const reverse: legacy.KaladaParseResult = canonical.parseKaladaV1Expression("1 + 2");
-canonical.lowerKaladaV1Expression(mixed);
-legacy.lowerKaladaV1Expression(reverse);

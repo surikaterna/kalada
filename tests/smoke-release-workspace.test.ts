@@ -30,13 +30,13 @@ describe("smoke release workspace", () => {
   it("copies every workspace named by Changesets, including newly added packages", async () => {
     const source = await fixture();
     await expect(
-      assertChangesetPackagesPresent(source, ["packages/core", "packages/syntax"]),
+      assertChangesetPackagesPresent(source, ["packages/core", "packages/expression-syntax"]),
     ).rejects.toThrow(
       "quiet-hosts-describe.md references @kalada/host, which is missing from the smoke workspace",
     );
 
     const discovered = await discoverWorkspaceDirectories(source);
-    expect(discovered).toEqual(["packages/core", "packages/host", "packages/syntax"]);
+    expect(discovered).toEqual(["packages/core", "packages/expression-syntax", "packages/host"]);
 
     const destination = join(source, "release");
     await copyChangesetReleaseWorkspace(source, destination);
@@ -61,7 +61,7 @@ async function fixture(): Promise<string> {
     join(root, ".changeset/quiet-hosts-describe.md"),
     '---\n"@kalada/host": minor\n---\n\nAdd host.\n',
   );
-  for (const name of ["core", "host", "syntax"]) {
+  for (const name of ["core", "host", "expression-syntax"]) {
     await mkdir(join(root, "packages", name), { recursive: true });
     await writeFile(
       join(root, "packages", name, "package.json"),

@@ -23,7 +23,6 @@ export default defineConfig({
         import.meta.dirname,
         "packages/language-service/src/index.ts",
       ),
-      "@kalada/syntax": resolve(import.meta.dirname, "packages/syntax/src/index.ts"),
     },
   },
 });

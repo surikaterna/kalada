@@ -18,6 +18,7 @@ import { importsModule, isModuleCall, moduleSpecifier } from "./module-specifier
 const root = resolve(import.meta.dirname, "..");
 const codeMirror = resolve(root, "packages/codemirror");
 const core = resolve(root, "packages/core");
+const expressionSyntax = resolve(root, "packages/expression-syntax");
 const host = resolve(root, "packages/host");
 const languageService = resolve(root, "packages/language-service");
 
@@ -134,7 +135,6 @@ describe("package boundaries", () => {
       "language-service",
       "projection",
       "provider-routing",
-      "syntax",
     ]);
   });
 
@@ -229,7 +229,7 @@ describe("package boundaries", () => {
     const filePath = resolve(directory, "src/index.ts");
     for (const source of [
       'import "@kalada/core";',
-      'import thing from "@kalada/syntax";',
+      'import thing from "@kalada/expression-syntax";',
       'export { thing } from "@kalada/host";',
       'require("@kalada/core");',
       'import("@kalada/core");',
@@ -281,6 +281,35 @@ describe("package boundaries", () => {
       expect(manifest[field], field).toBeUndefined();
     }
     expect(JSON.stringify(manifest)).not.toMatch(/@scheman\/core|zod/iu);
+  });
+
+  it("keeps expression syntax headless with only public core or local source imports", async () => {
+    const manifest = await readJson(resolve(expressionSyntax, "package.json"));
+    await assertInternalDependencies(manifest.dependencies as Record<string, string>, ["core"]);
+    for (const field of ["optionalDependencies", "peerDependencies", "bundledDependencies"]) {
+      expect(manifest[field], field).toBeUndefined();
+    }
+    const paths = await routingProductionFiles(resolve(expressionSyntax, "src"));
+    for (const path of paths.filter((path) => !path.includes("/__tests__/"))) {
+      const source = await readFile(path, "utf8");
+      const file = ts.createSourceFile(path, source, ts.ScriptTarget.Latest, true);
+      function visit(node: ts.Node): void {
+        const specifier = moduleSpecifier(node);
+        if (isModuleCall(node)) expect(specifier, path).toBeDefined();
+        if (specifier) {
+          expect(ts.isStringLiteral(specifier), path).toBe(true);
+          const text = ts.isStringLiteral(specifier) ? specifier.text : "";
+          const local =
+            text.startsWith("./") && insidePackage(expressionSyntax, resolve(dirname(path), text));
+          expect(local || text === "@kalada/core", `${path}: ${text}`).toBe(true);
+        }
+        ts.forEachChild(node, visit);
+      }
+      visit(file);
+      expect(source, path).not.toMatch(
+        /\b(?:window|process|Buffer)\s*\.|\bdocument\.(?:createElement|querySelector|getElementById)|@codemirror/u,
+      );
+    }
   });
 
   it("keeps language service on public Kalada dependencies", async () => {

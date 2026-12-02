@@ -12,7 +12,6 @@ const sourceRoots = [
   resolve(import.meta.dirname, "../packages/host/src"),
   resolve(import.meta.dirname, "../packages/language-service/src"),
   resolve(import.meta.dirname, "../packages/projection/src"),
-  resolve(import.meta.dirname, "../packages/syntax/src"),
   resolve(import.meta.dirname, "../scripts/changeset-policy"),
 ];
 const additionalSources = [
@@ -24,7 +23,7 @@ const additionalSources = [
   resolve(import.meta.dirname, "../scripts/packed-release-contract.ts"),
   resolve(import.meta.dirname, "../scripts/provider-routing-release-evolution-smoke.ts"),
   resolve(import.meta.dirname, "../scripts/provider-routing-packed-consumers.ts"),
-  resolve(import.meta.dirname, "../scripts/syntax-package-smoke.ts"),
+  resolve(import.meta.dirname, "../scripts/expression-syntax-package-smoke.ts"),
   resolve(import.meta.dirname, "../scripts/release-integrity.ts"),
   resolve(import.meta.dirname, "../scripts/release-plan-snapshot.ts"),
 ];

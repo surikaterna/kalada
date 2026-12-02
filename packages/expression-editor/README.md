@@ -149,8 +149,7 @@ EditorView.theme({ ".kalada-expression-string": { color: "#008060" } });
 The initial source manifest is `0.0.0`, with a minor Changeset producing `0.1.0`.
 Its source dependency `@kalada/expression-syntax: ^0.0.0` resolves the development
 workspace; the same release plan introduces canonical syntax `0.1.0` and rewrites
-the **published** editor dependency to `^0.1.0`. The deprecated `@kalada/syntax`
-compatibility package releases as `0.2.0`, depending on the same canonical floor.
+the **published** editor dependency to `^0.1.0`.
 Packed smoke tests derive versions from the actual Changesets plan, reject floors
 below canonical `0.1.0` (where classification first exists), and install only release
 tarballs. Later patch/minor plans are supported, not compared to bootstrap constants.

@@ -30,7 +30,6 @@ host effects, or asynchronous evaluation. See
 | --- | --- |
 | `@kalada/core` | Deterministic expression AST evaluation and value brands |
 | `@kalada/expression-syntax` | Canonical parser, CST, formatting, lowering, semantic queries, direct locations and classification |
-| `@kalada/syntax` | Deprecated public compatibility re-export; [migration guide](packages/syntax/README.md) |
 | `@kalada/expression-editor` | Standalone/host-supplied expression highlighting with state/view peers only |
 | `@kalada/host` / `@kalada/language-service` | Host contracts and headless language services using canonical syntax |
 | `@kalada/codemirror` | Existing generic editor integration (runtime unchanged; canonical declaration source mapping) |
@@ -47,13 +46,13 @@ bun run test
 bun run build
 bun run package:smoke
 bun run projection:smoke
-bun run syntax:smoke
-bun run syntax:browser-smoke
+bun run expression-syntax:smoke
+bun run expression-syntax:browser-smoke
 bun run expression-editor:smoke
 bun run expression-editor:browser-smoke
 ```
 
-The two `syntax:*smoke` commands cover both canonical and compatibility packages.
+The `expression-syntax:*smoke` commands test the packed expression frontend directly.
 
 Changes to publishable packages require a Changeset. Publication is owned by the protected
 GitHub Actions release workflow and npm trusted publishing; local or manual publication is not

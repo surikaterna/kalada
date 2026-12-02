@@ -59,8 +59,8 @@ The target and open choices elsewhere in this PRD are not claims about that base
 
 | Area | Implemented evidence | Target / gap |
 | --- | --- | --- |
-| Source tooling | [Syntax README](../../packages/syntax/README.md): lossless tokens/CST, UTF-16 offsets, recovery, static checking/lowering, semantic queries | Shared context-aware parsing and mixed-language analysis; current grammar is Kalada-specific |
-| Parse provenance | [parse.ts](../../packages/syntax/src/parse.ts) stores parse-limit provenance in a `WeakMap` keyed by parse result | No arbitrary deserialized CST admission; composition requires explicit provenance/admission contracts |
+| Source tooling | [Expression syntax README](../../packages/expression-syntax/README.md): lossless tokens/CST, UTF-16 offsets, recovery, static checking/lowering, semantic queries | Shared context-aware parsing and mixed-language analysis; current grammar is Kalada-specific |
+| Parse provenance | [parse.ts](../../packages/expression-syntax/src/parse.ts) stores parse-limit provenance in a `WeakMap` keyed by parse result | No arbitrary deserialized CST admission; composition requires explicit provenance/admission contracts |
 | Runtime separation | [Core manifest](../../packages/core/package.json), [projection manifest](../../packages/projection/package.json): core is dependency-free, projection depends on core | A partial parser-free path exists; do not claim all prepared execution is parser-free |
 | Host artifacts | [Host manifest](../../packages/host/package.json) depends on syntax; [compiled-artifact.ts](../../packages/host/src/compiled-artifact.ts) retains parsed source, functions and private authenticity state | New portable data-only IR and runtime admission/link boundary, not JSON serialization of existing host objects |
 | Schema integration | [Scheman adapter](../../packages/adapter-scheman/README.md) consumes Scheman v2, distinguishes input shape/output semantics and live capabilities | Reuse for data schemas; component contracts and writable locations need additional domain evidence; #75 is related orthogonal Standard Schema work |

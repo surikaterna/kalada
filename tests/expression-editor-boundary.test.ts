@@ -90,14 +90,14 @@ describe("expression-editor package boundary", () => {
       for (const command of [
         "bun run expression-editor:smoke",
         "bun run expression-editor:browser-smoke",
-        "bun run syntax:smoke",
-        "bun run syntax:browser-smoke",
+        "bun run expression-syntax:smoke",
+        "bun run expression-syntax:browser-smoke",
       ]) {
-        expect(workflow).toContain(command);
+        expect(workflow.split(`${command}\n`)).toHaveLength(2);
         if (name === "release.yml")
           expect(workflow.indexOf(command)).toBeLessThan(workflow.indexOf("publish-script:"));
       }
-      expect(workflow).not.toContain("bun run expression-syntax:");
+      expect(workflow).not.toContain("bun run syntax:");
     }
     const manifest = JSON.parse(
       await readFile(resolve(root, "packages/expression-editor/package.json"), "utf8"),
@@ -107,7 +107,7 @@ describe("expression-editor package boundary", () => {
         resolve(root, ".changeset/expression-highlighting.md"),
         "utf8",
       );
-      expect(changeset).toContain('"@kalada/syntax": minor');
+      expect(changeset).not.toContain("@kalada/syntax");
       expect(changeset).toContain('"@kalada/expression-syntax": minor');
       expect(changeset).toContain('"@kalada/expression-editor": minor');
     }

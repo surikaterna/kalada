@@ -3,7 +3,8 @@ import { createHash } from "node:crypto";
 import { cp, lstat, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { copyChangesetReleaseWorkspace } from "./smoke-release-workspace.js";
+import { assertPackedDependency } from "./packed-release-contract.js";
+import { copyChangesetReleaseWorkspace, hasPendingReleases } from "./smoke-release-workspace.js";
 
 const root = resolve(import.meta.dirname, "..");
 const fixtures = join(root, "tests/consumers/parser-peers");
@@ -26,7 +27,8 @@ function run(args: string[], cwd: string): string {
 async function pack(directory: string): Promise<Record<string, string>> {
   const release = join(directory, "release");
   await copyChangesetReleaseWorkspace(root, release);
-  run([join(root, "node_modules/.bin/changeset"), "version"], release);
+  if (await hasPendingReleases(release))
+    run([join(root, "node_modules/.bin/changeset"), "version"], release);
   const archives: Record<string, string> = {};
   for (const name of names) {
     const packageDir = join(release, `packages/${name}`);
@@ -46,12 +48,9 @@ async function pack(directory: string): Promise<Record<string, string>> {
     ) {
       throw Error("Neutral router acquired dependencies");
     }
-    if (
-      name === "expression-syntax" &&
-      manifest.dependencies?.["@kalada/core"] !==
-        `^${JSON.parse(await readFile(join(release, "packages/core/package.json"), "utf8")).version}`
-    ) {
-      throw Error("Syntax/core release lines do not align");
+    if (name === "expression-syntax") {
+      const core = JSON.parse(await readFile(join(release, "packages/core/package.json"), "utf8"));
+      assertPackedDependency("@kalada/core", manifest.dependencies?.["@kalada/core"], core.version);
     }
     archives[name] = archive;
     console.log(

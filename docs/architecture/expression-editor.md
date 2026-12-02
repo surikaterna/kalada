@@ -26,21 +26,18 @@ not manipulate private CodeMirror caches or promise blanket poison recovery.
 Source and packed release manifests have intentionally different syntax floors:
 canonical syntax and editor start at source `0.0.0`; source `^0.0.0` resolves the
 workspace. Changesets generates both at `0.1.0`, with editor depending on canonical
-`^0.1.0`. The old `@kalada/syntax` package stays at source `0.1.0`, with an additive
-minor Changeset producing compatibility `0.2.0` on canonical `^0.1.0`. Host and
-language-service move to the canonical public imports and receive normal patches.
+`^0.1.0`. Host and language-service move to the canonical public imports and receive
+normal patches.
 CodeMirror receives an explicit patch Changeset for the transitive canonical source
 mapping needed by clean typechecks/declaration builds. Its runtime and API are unchanged;
 no adapter patch or unrelated propagation is manufactured.
 No actual source version mutation, override, union range, or publication is required.
 
-The compatibility entry is only `export * from "@kalada/expression-syntax"`; its
-dual declarations also re-export the canonical types. Parser limits (`WeakMap`),
-token provenance (`WeakSet`), grammar, semantics and direct-location authority
-exist only in the canonical source. Within each format, old/new names share the
-same parser and provenance. Existing ESM/CJS parser isolation is preserved, so
-cross-format parse/lower fails closed; core's cross-format brand wrapper is unchanged.
-Removal of the old name requires a future breaking release, not this migration.
+`@kalada/expression-syntax` is the only supported source frontend; there is no
+workspace or export alias. Parser limits (`WeakMap`) and token provenance
+(`WeakSet`) remain local to each ESM or CJS build. Parse and lower in the same
+format; cross-format parse/lower fails closed. Core's cross-format brand wrapper
+is unchanged.
 
 Release gates derive artifact versions from the actual Changesets plan, validate
 the canonical classification floor semantically, and prove API availability from

@@ -1,4 +1,4 @@
-const syntax = require("@kalada/syntax");
+const syntax = require("@kalada/expression-syntax");
 const write = syntax.checkKaladaV1DirectLocation("line.quantity", {
   bindings: {
     line: {
@@ -26,17 +26,21 @@ if (
 ) {
   throw new Error("CJS lowering failed");
 }
-const source = '{"}" + "x"}TAIL';
+const source = '{"}" == "x"}TAIL';
 const guest = syntax.experimentalParseKaladaV1GuestExpressionPrefix(source, 1);
 if (
   !guest.ok ||
   source[guest.stop] !== "}" ||
   source.slice(guest.stop + 1) !== "TAIL" ||
   guest.range.end !== guest.stop ||
-  guest.parsed.document.source !== source
+  guest.parsed.document.source !== source ||
+  !syntax.lowerKaladaV1Expression(guest.parsed).ok ||
+  syntax.queryKaladaV1Semantics(guest.parsed).nodes.length === 0
 ) {
   throw new Error("CJS guest boundary failed");
 }
+const formatted = syntax.formatKaladaV1Expression(" 1+2 ");
+if (!formatted.ok || formatted.text !== "1 + 2") throw new Error("CJS formatting failed");
 const invalid = syntax.experimentalParseKaladaV1GuestExpressionPrefix("{'bad}TAIL", 1);
 if (invalid.ok || invalid.reason !== "unsupported-quote" || invalid.stop !== 1) {
   throw new Error("CJS unsupported guest accepted");

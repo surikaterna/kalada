@@ -1,4 +1,4 @@
-import { git, readAt } from "./git.js";
+import { readAt, trackedPaths } from "./git.js";
 import type { DiffEntry, PackageManifest } from "./types.js";
 
 export function parseManifest(value: Buffer, path: string): PackageManifest {
@@ -13,7 +13,7 @@ export function publishablePackages(
   repository: string,
   commit: string,
 ): Map<string, { name: string; path: string }> {
-  const paths = git(repository, ["ls-tree", "-r", "--name-only", commit]).toString().split("\n");
+  const paths = trackedPaths(repository, commit, "packages");
   const result = new Map<string, { name: string; path: string }>();
   for (const path of paths.filter((item) => /^packages\/[^/]+\/package\.json$/u.test(item))) {
     const manifest = parseManifest(readAt(repository, commit, path), path);

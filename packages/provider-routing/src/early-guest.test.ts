@@ -1,4 +1,4 @@
-import { experimentalParseKaladaV1GuestExpressionPrefix } from "@kalada/syntax";
+import { experimentalParseKaladaV1GuestExpressionPrefix } from "@kalada/expression-syntax";
 import { describe, expect, it } from "vitest";
 import {
   type CompositionGuest,

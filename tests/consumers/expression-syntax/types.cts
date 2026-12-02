@@ -1,10 +1,4 @@
-import syntax = require("@kalada/syntax");
-import canonical = require("@kalada/expression-syntax");
-
-const mixed: canonical.KaladaParseResult = syntax.parseKaladaV1Expression("1 + 2");
-const reverse: syntax.KaladaParseResult = canonical.parseKaladaV1Expression("1 + 2");
-canonical.lowerKaladaV1Expression(mixed);
-syntax.lowerKaladaV1Expression(reverse);
+import syntax = require("@kalada/expression-syntax");
 const direct: syntax.KaladaDirectLocationOutcome = syntax.checkKaladaV1DirectLocation(
   "line.quantity",
   {
@@ -34,6 +28,9 @@ if (!rejected.ok) {
 }
 
 const parsed: syntax.KaladaParseResult = syntax.parseKaladaV1Expression("true");
+const classification: syntax.KaladaExpressionClassification =
+  syntax.classifyKaladaV1Expression(parsed);
+void classification.spans;
 const guest: syntax.ExperimentalKaladaV1GuestPrefixResult =
   syntax.experimentalParseKaladaV1GuestExpressionPrefix("{true}", 1);
 void guest.stop;

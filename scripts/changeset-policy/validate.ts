@@ -1,7 +1,8 @@
-import { assertNoChangedEmptyChangesets, changedPackagesFromChangesets } from "./changesets.js";
+import { addedChangesetCoverage, assertNoChangedEmptyChangesets } from "./changesets.js";
 import { addedException, validateException } from "./exception.js";
 import { assertCommit, diffEntries } from "./git.js";
 import { affectedPackages, publishablePackages } from "./manifests.js";
+import { validateRetirement } from "./retirement.js";
 
 export function validateChangesetPolicy(
   repository: string,
@@ -15,10 +16,19 @@ export function validateChangesetPolicy(
   assertCommit(repository, head, "Head");
   const entries = diffEntries(repository, base, head);
   assertNoChangedEmptyChangesets(repository, head, entries);
-  const packages = mergedPackages(repository, base, head);
-  const workspaceNames = new Set([...packages.values()].map(({ name }) => name));
-  const declared = changedPackagesFromChangesets(repository, head, entries, workspaceNames);
-  const affected = affectedPackages(entries, packages);
+  const previous = publishablePackages(repository, base);
+  const current = publishablePackages(repository, head);
+  const workspaceNames = new Set([...current.values()].map(({ name }) => name));
+  const { declared, bumped } = addedChangesetCoverage(repository, head, entries, workspaceNames);
+  const affected = new Set([
+    ...affectedPackages(entries, previous),
+    ...affectedPackages(entries, current),
+  ]);
+  const removed = [...affected].filter((name) => !workspaceNames.has(name));
+  for (const name of removed) {
+    validateRetirement(repository, base, head, repositoryName, name, bumped);
+    affected.delete(name);
+  }
   const uncovered = new Set([...affected].filter((name) => !declared.has(name)));
   const exception = addedException(repository, head, entries);
   if (uncovered.size === 0 && exception) throw new Error("Release exception is unnecessary");
@@ -51,11 +61,4 @@ function assertInputs(
     throw new Error("Repository must be the immutable PR repository full name");
   }
   if (!Number.isFinite(validationTime)) throw new Error("Validation time must be finite");
-}
-
-function mergedPackages(repository: string, base: string, head: string) {
-  return new Map([
-    ...publishablePackages(repository, base),
-    ...publishablePackages(repository, head),
-  ]);
 }

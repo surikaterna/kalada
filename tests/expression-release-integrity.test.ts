@@ -54,7 +54,6 @@ async function fixture(directory: string, withCodeMirror = true): Promise<string
   const canonical = { "@kalada/expression-syntax": "^0.0.0" };
   for (const [slug, version, dependencies] of [
     ["expression-syntax", "0.0.0", { "@kalada/core": "^0.6.0" }],
-    ["syntax", "0.1.0", canonical],
     ["expression-editor", "0.0.0", canonical],
     ["host", "0.1.0", canonical],
     ["language-service", "0.1.0", { ...canonical, "@kalada/host": "^0.1.0" }],
@@ -72,8 +71,7 @@ async function fixture(directory: string, withCodeMirror = true): Promise<string
     join(directory, "packages/host/CHANGELOG.md"),
     "# @kalada/host\n\n## 0.1.0\n\n### Minor Changes\n\n- Prior host release.\n",
   );
-  await writeChangeset(directory, "migration", {
-    syntax: "minor",
+  await writeChangeset(directory, "cutover", {
     "expression-syntax": "minor",
     "expression-editor": "minor",
     host: "patch",
@@ -109,19 +107,19 @@ async function generateAndValidate(directory: string, base: string): Promise<Map
   return approved;
 }
 
-it("validates actual migration and canonical-only patch releases without unrelated bumps", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "kalada-migration-integrity-"));
+it("validates the generated cutover and a canonical-only patch once its Changesets are consumed", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "kalada-cutover-integrity-"));
   try {
     const base = await fixture(directory);
     const first = await generateAndValidate(directory, base);
     expect(Object.fromEntries(first)).toEqual({
-      "@kalada/syntax": "0.2.0",
       "@kalada/expression-syntax": "0.1.0",
       "@kalada/expression-editor": "0.1.0",
       "@kalada/host": "0.1.1",
       "@kalada/language-service": "0.1.1",
       "@kalada/codemirror": "0.2.1",
     });
+    expect(await readReleasePlan(directory)).toEqual([]);
     await writeChangeset(directory, "canonical-patch", { "expression-syntax": "patch" });
     const nextBase = commitFixture(directory, "canonical patch source fixture");
     expect(Object.fromEntries(await generateAndValidate(directory, nextBase))).toEqual({
@@ -141,8 +139,8 @@ it("validates actual migration and canonical-only patch releases without unrelat
   }
 });
 
-it("does not manufacture CodeMirror/adapter bumps for the original five-package plan", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "kalada-migration-no-dependent-bump-"));
+it("does not manufacture CodeMirror/adapter bumps without their own Changesets", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "kalada-cutover-no-dependent-bump-"));
   try {
     const base = await fixture(directory, false);
     const approved = await generateAndValidate(directory, base);
@@ -151,7 +149,6 @@ it("does not manufacture CodeMirror/adapter bumps for the original five-package 
       "@kalada/expression-syntax",
       "@kalada/host",
       "@kalada/language-service",
-      "@kalada/syntax",
     ]);
   } finally {
     await rm(directory, { recursive: true, force: true });
@@ -159,7 +156,7 @@ it("does not manufacture CodeMirror/adapter bumps for the original five-package 
 });
 
 it("requires the base revision to pin the installed planner rather than falling back", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "kalada-migration-pin-"));
+  const directory = await mkdtemp(join(tmpdir(), "kalada-cutover-pin-"));
   try {
     await fixture(directory);
     const path = join(directory, "package.json");
@@ -178,14 +175,14 @@ it("requires the base revision to pin the installed planner rather than falling 
 });
 
 it("rejects tampered metadata, notes, history, and unplanned artifacts after actual generation", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "kalada-migration-tamper-"));
+  const directory = await mkdtemp(join(tmpdir(), "kalada-cutover-tamper-"));
   try {
     const base = await fixture(directory);
     await generateAndValidate(directory, base);
     for (const [path, originalText, replacement] of [
       ["package.json", "^0.1.0", "^0.0.0"],
       ["CHANGELOG.md", "Updated dependencies [", "Updated dependencies [deadbee"],
-      ["CHANGELOG.md", "Fixture release: migration.", "Unexpected release note."],
+      ["CHANGELOG.md", "Fixture release: cutover.", "Unexpected release note."],
       ["CHANGELOG.md", "Prior host release.", "Rewritten host history."],
     ] as const) {
       const target = join(directory, "packages/host", path);

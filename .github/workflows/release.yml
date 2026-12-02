@@ -40,8 +40,8 @@ jobs:
       - run: bun run build
       - run: bun run package:smoke
       - run: bun run projection:smoke
-      - run: bun run syntax:smoke
-      - run: bun run syntax:browser-smoke
+      - run: bun run expression-syntax:smoke
+      - run: bun run expression-syntax:browser-smoke
       - run: bun run expression-editor:smoke
       - run: bun run expression-editor:browser-smoke
       - run: bun run provider-routing:packed-consumers

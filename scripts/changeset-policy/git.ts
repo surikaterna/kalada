@@ -59,6 +59,14 @@ export function readAt(repository: string, commit: string, path: string): Buffer
   return git(repository, ["show", `${commit}:${path}`]);
 }
 
+export function trackedPaths(repository: string, commit: string, path?: string): string[] {
+  const pathspec = path ? ["--", path] : [];
+  return git(repository, ["ls-tree", "-r", "-z", "--name-only", commit, ...pathspec])
+    .toString()
+    .split("\0")
+    .filter(Boolean);
+}
+
 export function sha256(value: Buffer): string {
   return createHash("sha256").update(value).digest("hex");
 }

@@ -26,7 +26,6 @@ async function exerciseBoundaries(directory: string): Promise<void> {
       "run",
       "tests/architecture.test.ts",
       "tests/expression-editor-boundary.test.ts",
-      "tests/expression-syntax-compatibility.test.ts",
     ],
     directory,
   );

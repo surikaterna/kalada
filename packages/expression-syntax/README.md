@@ -1,10 +1,5 @@
 # `@kalada/expression-syntax`
 
-Canonical expression source tooling. The deprecated `@kalada/syntax` package
-directly re-exports this public API during the migration window; see the
-[migration guide](../syntax/README.md). No grammar, offsets, semantic admission,
-or direct-location behavior changed in the rename.
-
 Dependency-light, browser-safe source tooling for Kalada v1 expressions. The package provides a
 lossless token stream and typed CST, deterministic diagnostics and formatting, and lowering to the
 canonical `@kalada/core` program contract.

@@ -1,5 +1,8 @@
 # #146 CF01 public-path reconciliation (base `06014ef`, contract v1)
 
+This report records the commands and package names used at the #146 baseline.
+The current test imports `@kalada/expression-syntax`; see the root README for current smoke commands.
+
 Owner decision A: **first FSX host → Kalada Expressions**. This forward
 parser-only evidence is **INDEPENDENTLY VERIFIED, NOT MERGED/PUBLISHED** (pending
 PR review); it does not assert a real FSX consumer or
