@@ -1,4 +1,4 @@
-import { parseGuestExpressionPrefix } from "../../packages/syntax/src/guest-boundary.js";
+import { parseGuestExpressionPrefix } from "../../packages/expression-syntax/src/guest-boundary.js";
 import type { Guest } from "./host-profile.js";
 
 export const kaladaGuest: Guest = (source, start, meter) =>

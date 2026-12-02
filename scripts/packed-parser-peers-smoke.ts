@@ -3,11 +3,12 @@ import { createHash } from "node:crypto";
 import { cp, lstat, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { copyChangesetReleaseWorkspace } from "./smoke-release-workspace.js";
+import { assertPackedDependency } from "./packed-release-contract.js";
+import { copyChangesetReleaseWorkspace, hasPendingReleases } from "./smoke-release-workspace.js";
 
 const root = resolve(import.meta.dirname, "..");
 const fixtures = join(root, "tests/consumers/parser-peers");
-const names = ["provider-routing", "core", "syntax"] as const;
+const names = ["provider-routing", "core", "expression-syntax"] as const;
 
 function run(args: string[], cwd: string): string {
   const [bin, ...rest] = args;
@@ -26,7 +27,8 @@ function run(args: string[], cwd: string): string {
 async function pack(directory: string): Promise<Record<string, string>> {
   const release = join(directory, "release");
   await copyChangesetReleaseWorkspace(root, release);
-  run([join(root, "node_modules/.bin/changeset"), "version"], release);
+  if (await hasPendingReleases(release))
+    run([join(root, "node_modules/.bin/changeset"), "version"], release);
   const archives: Record<string, string> = {};
   for (const name of names) {
     const packageDir = join(release, `packages/${name}`);
@@ -46,12 +48,9 @@ async function pack(directory: string): Promise<Record<string, string>> {
     ) {
       throw Error("Neutral router acquired dependencies");
     }
-    if (
-      name === "syntax" &&
-      manifest.dependencies?.["@kalada/core"] !==
-        `^${JSON.parse(await readFile(join(release, "packages/core/package.json"), "utf8")).version}`
-    ) {
-      throw Error("Syntax/core release lines do not align");
+    if (name === "expression-syntax") {
+      const core = JSON.parse(await readFile(join(release, "packages/core/package.json"), "utf8"));
+      assertPackedDependency("@kalada/core", manifest.dependencies?.["@kalada/core"], core.version);
     }
     archives[name] = archive;
     console.log(
@@ -136,8 +135,8 @@ function checkGraphNode(
   if (
     !graphNode ||
     JSON.stringify(descendants.sort()) !==
-      JSON.stringify(name === "syntax" ? ["@kalada/core"] : []) ||
-    (name === "syntax" &&
+      JSON.stringify(name === "expression-syntax" ? ["@kalada/core"] : []) ||
+    (name === "expression-syntax" &&
       graphNode.dependencies?.["@kalada/core"].version !==
         lock.packages["node_modules/@kalada/core"].version)
   )
@@ -176,7 +175,11 @@ async function installedPackage(
     const files = await readdir(join(path, "dist"));
     for (const file of files.filter((entry) => /\.js$|\.cjs$/u.test(entry))) {
       const source = await readFile(join(path, "dist", file), "utf8");
-      if (/@kalada\/(syntax|core|host|language-service|codemirror)|Expressions/u.test(source)) {
+      if (
+        /@kalada\/(expression-syntax|syntax|core|host|language-service|codemirror)|Expressions/u.test(
+          source,
+        )
+      ) {
         throw Error(`Neutral runtime imports language code: ${file}`);
       }
     }
@@ -274,7 +277,7 @@ async function browserGraph(directory: string, domainOnly: boolean): Promise<voi
         "browser.mjs",
         "peers.mjs",
         "node_modules/@kalada/provider-routing/dist/index.js",
-        "node_modules/@kalada/syntax/dist/index.js",
+        "node_modules/@kalada/expression-syntax/dist/index.js",
       ];
   if (JSON.stringify(inputs.sort()) !== JSON.stringify(expected.sort()))
     throw Error(`Unexpected browser inputs: ${inputs}`);
@@ -289,7 +292,7 @@ function validateBrowserInput(
 ): void {
   if (/node:|@kalada\/(host|language-service|codemirror)|Expressions/u.test(input))
     throw Error(`Forbidden browser input: ${input}`);
-  if (domainOnly && /@kalada\/(syntax|core)/u.test(input))
+  if (domainOnly && /@kalada\/(expression-syntax|syntax|core)/u.test(input))
     throw Error(`Domain-only graph includes language package: ${input}`);
   for (const dependency of meta.imports ?? []) {
     if (dependency.external || /dynamic|require/u.test(dependency.kind))

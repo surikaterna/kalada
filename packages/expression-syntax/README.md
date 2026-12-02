@@ -1,4 +1,4 @@
-# `@kalada/syntax`
+# `@kalada/expression-syntax`
 
 Dependency-light, browser-safe source tooling for Kalada v1 expressions. The package provides a
 lossless token stream and typed CST, deterministic diagnostics and formatting, and lowering to the
@@ -9,7 +9,7 @@ import {
   formatKaladaV1Expression,
   lowerKaladaV1Expression,
   parseKaladaV1Expression,
-} from "@kalada/syntax";
+} from "@kalada/expression-syntax";
 
 const parsed = parseKaladaV1Expression("price * quantity");
 const lowered = lowerKaladaV1Expression(parsed, {
@@ -29,7 +29,7 @@ const formatted = formatKaladaV1Expression("price*quantity");
 no host grammar is detected or registered by syntax. For example:
 
 ```ts
-import { experimentalParseKaladaV1GuestExpressionPrefix, lowerKaladaV1Expression } from "@kalada/syntax";
+import { experimentalParseKaladaV1GuestExpressionPrefix, lowerKaladaV1Expression } from "@kalada/expression-syntax";
 
 const source = 'text ${price + 1} after';
 const guest = experimentalParseKaladaV1GuestExpressionPrefix(source, source.indexOf("${") + 2);
@@ -77,7 +77,7 @@ names then fail lowering. Structured references require a matching `coreOptions.
 `checkKaladaV1DirectLocation(source, { bindings })` reparses the **entire** expression and checks a bare bound identifier or a non-optional static dotted chain. For example:
 
 ```ts
-import { checkKaladaV1DirectLocation } from "@kalada/syntax";
+import { checkKaladaV1DirectLocation } from "@kalada/expression-syntax";
 
 const result = checkKaladaV1DirectLocation("(line.quantity)", {
   bindings: {
@@ -96,3 +96,26 @@ const result = checkKaladaV1DirectLocation("(line.quantity)", {
 ```
 
 Bindings and each traversed property's type and writability must be supplied by a trusted host. A read-context reference, `queryKaladaV1Semantics` field type (`dynamic`), spelling, a caller-provided CST, or a lowered value program is **not** WRITE authority. The checker rejects missing or unsafe metadata, optional/dynamic/computed/index/conditional expressions and recovered parse input. The frozen result is static evidence, **not** a serialized write capability or runtime authorization. Formbar #195/#185 must reauthorize namespace, scope, path, type and writability against current host state **at use time**; Kalada does not perform mutation or evaluator writes.
+## Expression classification
+
+`classifyKaladaV1Expression(parsed)` consumes the public parser's token facts;
+it does not reparse, relex, lower, or resolve semantic references. Its deeply frozen
+`{ spans, incomplete }` uses ordered, nonoverlapping half-open UTF-16 ranges in
+`parsed.document.source`. Kinds are `identifier`, `string`, `number`, `keyword`,
+`operator`, `punctuation`, `invalid`, and `unsupported`. Whitespace and EOF are
+omitted; true/false/null are keywords, in/xor and symbol operators are operators,
+and grouping/navigation/conditional separators are punctuation.
+
+Structural public results are accepted without private provenance. Unknown,
+invalid, mismatched, overlapping, missing-EOF, or gapped token coverage marks the
+result incomplete; trustworthy recovery spans are retained without fabricated
+syntax or repaired source. Parser limit diagnostics also mark it incomplete.
+Unsupported forms retain the parser's `unsupported` classification. Parse errors
+alone do not invalidate otherwise complete token coverage. Validation reads own
+data descriptors, never getters, and is bounded by the public maximum source,
+token, and diagnostic inspection ceilings. Source/token structural bounds above
+those ceilings return empty/incomplete. Diagnostics are advisory: an oversized or
+invalid diagnostics collection retains valid token spans and sets `incomplete`.
+Aggregate token-text comparisons are also capped at the source length; forged
+repeated ranges cannot cause token-count times source-length work. Exhaustion
+returns any already retained spans with `incomplete: true`.

@@ -1,20 +1,24 @@
 import type {
   ExperimentalKaladaV1GuestPrefixResult,
   KaladaDirectLocationOutcome,
+  KaladaExpressionClassification,
   KaladaParseResult,
   KaladaSemanticQueryResult,
   KaladaSourceMapEntry,
   KaladaSyntaxStaticType,
-} from "@kalada/syntax";
+} from "@kalada/expression-syntax";
 import {
   checkKaladaV1DirectLocation,
+  classifyKaladaV1Expression,
   experimentalParseKaladaV1GuestExpressionPrefix,
   lowerKaladaV1Expression,
   parseKaladaV1Expression,
   queryKaladaV1Semantics,
-} from "@kalada/syntax";
+} from "@kalada/expression-syntax";
 
 const parsed: KaladaParseResult = parseKaladaV1Expression("item");
+const classification: KaladaExpressionClassification = classifyKaladaV1Expression(parsed);
+void classification.spans;
 const direct: KaladaDirectLocationOutcome = checkKaladaV1DirectLocation("line.quantity", {
   bindings: {
     line: {

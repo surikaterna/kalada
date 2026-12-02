@@ -14,10 +14,12 @@
 
 ## Context
 
-The public `@kalada/syntax` boundary parses source into a lossless CST, lowers it to the canonical program,
-formats it, and maps canonical paths back to source. At the researched baseline, syntax infers a static type
-internally but public lowering omits it. Public `@kalada/core` canonicalizes, compiles, reports dependencies,
-and evaluates synchronously; its compiled artifact exposes no result type. This is a tooling capability gap,
+At the researched baseline, the public `@kalada/syntax` boundary parsed source into a lossless
+CST, lowered it to the canonical program, formatted it, and mapped canonical paths back to
+source. That boundary now lives in `@kalada/expression-syntax`. At the baseline, syntax inferred
+a static type internally but public lowering omitted it. Public `@kalada/core` canonicalized,
+compiled, reported dependencies, and evaluated synchronously; its compiled artifact exposed
+no result type. This was a tooling capability gap,
 not permission for host to duplicate inference.
 
 Repeated browser and server evaluation should not repeat source work or environment linking.
@@ -244,9 +246,9 @@ that range; otherwise it is rejected.
 Dependency arrows point from importer to dependency:
 
 ```text
-@kalada/syntax ----------> @kalada/core
-@kalada/host ------------> @kalada/syntax, @kalada/core
-@kalada/language-service -> @kalada/host, @kalada/syntax, @kalada/core
+@kalada/expression-syntax -> @kalada/core
+@kalada/host -------------> @kalada/expression-syntax, @kalada/core
+@kalada/language-service --> @kalada/host, @kalada/expression-syntax, @kalada/core
 optional adapters -------> @kalada/host, optional vendor
 apps/demo ---------------> @kalada/host, @kalada/language-service, selected adapters
 ```

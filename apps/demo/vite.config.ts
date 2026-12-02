@@ -57,7 +57,7 @@ export default defineConfig({
       "@kalada/core": packageSource("core"),
       "@kalada/host": packageSource("host"),
       "@kalada/language-service": packageSource("language-service"),
-      "@kalada/syntax": packageSource("syntax"),
+      "@kalada/expression-syntax": packageSource("expression-syntax"),
     },
   },
   build: {

@@ -1,4 +1,7 @@
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
 import { compileKaladaV1Program, Option } from "@kalada/core";
+import * as syntax from "@kalada/expression-syntax";
 import {
   checkKaladaV1DirectLocation,
   experimentalParseKaladaV1GuestExpressionPrefix,
@@ -6,10 +9,11 @@ import {
   lowerKaladaV1Expression,
   parseKaladaV1Expression,
   queryKaladaV1Semantics,
-} from "@kalada/syntax";
+} from "@kalada/expression-syntax";
 
 const expected = [
   "checkKaladaV1DirectLocation",
+  "classifyKaladaV1Expression",
   "DEFAULT_KALADA_SYNTAX_LIMITS",
   "KALADA_SYNTAX_DIAGNOSTIC_MESSAGES",
   "MAXIMUM_KALADA_SYNTAX_LIMITS",
@@ -19,8 +23,26 @@ const expected = [
   "parseKaladaV1Expression",
   "queryKaladaV1Semantics",
 ].sort();
-const actual = Object.keys(await import("@kalada/syntax")).sort();
-if (JSON.stringify(actual) !== JSON.stringify(expected)) throw new Error("ESM surface drifted");
+const require = createRequire(import.meta.url);
+const cjs = require("@kalada/expression-syntax");
+assert.deepEqual(Object.keys(syntax).sort(), expected, "ESM surface drifted");
+assert.deepEqual(Object.keys(cjs).sort(), expected, "CJS surface drifted");
+assert.equal(Option, require("@kalada/core").Option);
+
+function assertProvenance(api, otherFormat) {
+  const parsed = api.parseKaladaV1Expression("1 + 2");
+  assert.ok(Object.isFrozen(parsed));
+  assert.ok(Object.isFrozen(parsed.document.tokens));
+  assert.equal(api.lowerKaladaV1Expression(parsed).ok, true);
+  assert.ok(api.queryKaladaV1Semantics(parsed).nodes.length > 0);
+  assert.ok(api.classifyKaladaV1Expression(parsed).spans.length > 0);
+  assert.equal(api.lowerKaladaV1Expression(structuredClone(parsed)).ok, false);
+  // Parse provenance is local to the ESM or CJS build, unlike core's brands.
+  assert.equal(otherFormat.lowerKaladaV1Expression(parsed).ok, false);
+}
+
+assertProvenance(syntax, cjs);
+assertProvenance(cjs, syntax);
 
 const writeOptions = {
   bindings: {

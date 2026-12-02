@@ -4,7 +4,7 @@ import type {
   KaladaParseResult,
   KaladaSourceRange,
   KaladaToken,
-} from "@kalada/syntax";
+} from "@kalada/expression-syntax";
 
 export interface ShapePath {
   readonly bindingName: string;

@@ -1,4 +1,4 @@
-import { experimentalParseKaladaV1GuestExpressionPrefix } from "@kalada/syntax";
+import { experimentalParseKaladaV1GuestExpressionPrefix } from "@kalada/expression-syntax";
 import { kaladaGuest, request, router, tiny } from "./peers.mjs";
 
 const host = router([tiny, kaladaGuest(experimentalParseKaladaV1GuestExpressionPrefix)]);

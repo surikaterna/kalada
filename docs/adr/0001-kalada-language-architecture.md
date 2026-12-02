@@ -3,6 +3,7 @@
 > Current package note: Kalada #46 completed the breaking native-root migration and removed the
 > temporary Kuery compatibility surface. The extraction sequence below is retained as historical
 > decision context; `@kalada/core` now exports only the native API from its root.
+> The historical syntax package name below is now `@kalada/expression-syntax`.
 
 - Status: Accepted
 - Date: 2026-09-16

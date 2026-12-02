@@ -8,7 +8,7 @@ import {
   type KaladaType,
   type KaladaValue,
 } from "@kalada/core";
-import type { KaladaSyntaxStaticType } from "@kalada/syntax";
+import type { KaladaSyntaxStaticType } from "@kalada/expression-syntax";
 
 export type CanonicalValueResult =
   | Readonly<{ ok: true; value: KaladaValue }>

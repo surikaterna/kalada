@@ -23,12 +23,12 @@ Read these actual main files before implementation:
   [service](../../packages/language-service/src/service.ts),
   [document store](../../packages/language-service/src/documents.ts),
   [line index](../../packages/language-service/src/line-index.ts).
-- [syntax exports](../../packages/syntax/src/index.ts),
-  [public types](../../packages/syntax/src/public-types.ts),
-  [CST/tokens](../../packages/syntax/src/cst-types.ts),
-  [parser](../../packages/syntax/src/parser.ts),
-  [lowering](../../packages/syntax/src/lower.ts),
-  [dispatch](../../packages/syntax/src/dispatch.ts).
+- [syntax exports](../../packages/expression-syntax/src/index.ts),
+  [public types](../../packages/expression-syntax/src/public-types.ts),
+  [CST/tokens](../../packages/expression-syntax/src/cst-types.ts),
+  [parser](../../packages/expression-syntax/src/parser.ts),
+  [lowering](../../packages/expression-syntax/src/lower.ts),
+  [dispatch](../../packages/expression-syntax/src/dispatch.ts).
 - [host environment](../../packages/host/src/contracts.ts),
   [graph types](../../packages/host/src/editor-types.ts),
   [manual fixtures](../../packages/host/src/manual-provider.test.ts).
@@ -125,7 +125,7 @@ ordinary current results with identity and evidence. No hidden analysis cache or
 ## PROPOSED narrow syntax semantic query (accountable unit #78-S)
 
 The baseline exports no operator/subtree query. Add `queryKaladaV1Semantics` and public result types
-in `packages/syntax/src/{public-types,index}.ts`; implement in a cohesive `semantic-query.ts`, extracting
+in `packages/expression-syntax/src/{public-types,index}.ts`; implement in a cohesive `semantic-query.ts`, extracting
 shared inference helpers from lower/dispatch as necessary without changing language behavior:
 
 ```ts
@@ -317,7 +317,7 @@ bun run lint
 bun run typecheck
 bun run test
 bun run build
-bun run syntax:smoke
+bun run expression-syntax:smoke
 bun run language-service:smoke
 bun run language-service:browser-smoke
 bun run package:smoke

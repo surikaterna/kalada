@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process";
 import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
+import { prepareSmokeRelease } from "./prepare-smoke-release.js";
 
 interface PackResult {
   readonly filename: string;
@@ -29,7 +30,14 @@ function run(command: string[], cwd: string): string {
 
 function pack(directory: string, packageName: string): PackResult {
   const output = run(
-    ["npm", "pack", "--json", "--workspace", packageName, "--pack-destination", directory],
+    [
+      "npm",
+      "pack",
+      "--json",
+      join(directory, "release/packages", packageName.replace("@kalada/", "")),
+      "--pack-destination",
+      directory,
+    ],
     root,
   );
   const [result] = JSON.parse(output) as PackResult[];
@@ -156,7 +164,13 @@ function assertDependencyTree(directory: string): void {
 async function main(): Promise<void> {
   const directory = await mkdtemp(join(tmpdir(), "kalada-adapter-scheman-smoke-"));
   try {
-    const packages = ["@kalada/core", "@kalada/syntax", "@kalada/host", "@kalada/adapter-scheman"];
+    await prepareSmokeRelease(root, join(directory, "release"));
+    const packages = [
+      "@kalada/core",
+      "@kalada/expression-syntax",
+      "@kalada/host",
+      "@kalada/adapter-scheman",
+    ];
     const packed = packages.map((name) => pack(directory, name));
     const archives = packed.map((result) => join(directory, result.filename));
     const adapter = packed.at(-1);

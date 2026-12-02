@@ -6,7 +6,8 @@ Implementation and evidence source: `scripts/provider-routing-packed-consumers.t
 graph checks, consumer commands and Changesets plan); `domain.mjs` owns the independent
 rule; `../provider-routing-optin/esm.mjs` owns pinned results, parity and registration.
 The script versions a temporary Changesets release workspace, verifies that the planned
-router version advances beyond the source manifest, and packs that planned version
+router version matches the actual Changesets plan (or unchanged source when routing
+has no release), and packs that version
 (for example, `@kalada/provider-routing@0.1.0` when the source is `0.0.0`). It performs **two**
 fresh `/tmp/kalada-packed-router-*` npm installs with `--offline --ignore-scripts --no-audit
 --no-fund --cache <fresh directory>` and a deliberately unreachable registry. It inspects each
@@ -30,17 +31,23 @@ document and caller-owned snapshot identity are checked.
 Example opt-in graph after `copyChangesetReleaseWorkspace` + local `changeset version`
 (versions depend on source manifests and pending Changesets):
 `@kalada/provider-routing@0.1.0` (no deps), `@kalada/core@0.6.0` (no deps),
-`@kalada/syntax@0.1.0` (core `^0.6.0`), `@kalada/host@0.1.0` (core `^0.6.0`,
-syntax `^0.1.0`), `@kalada/language-service@0.1.0` (core `^0.6.0`, host `^0.1.0`,
-syntax `^0.1.0`). Only these five locally packed archives may appear in the lockfile;
+`@kalada/expression-syntax@0.1.0` (core `^0.6.0`), `@kalada/host@0.1.1` (core `^0.6.0`,
+canonical syntax `^0.1.0`), `@kalada/language-service@0.1.1` (core `^0.6.0`, host `^0.1.1`,
+canonical syntax `^0.1.0`). Only these five locally packed archives may appear in the lockfile;
 the script also rejects incompatible release-plan dependency lines. For this example,
-the *source* manifests are core `0.5.0`, router/host/syntax/language-service `0.0.0`;
+the *source* manifests are core `0.6.0`, router/host/language-service `0.1.0`, canonical syntax `0.0.0`;
 packing source manifests without the local Changesets plan would not prove the intended
 release graph.
-The script checks the planned router name, valid numeric release version and advance
-over the source version, then matches its packed manifest; both isolated installs use
+The script checks the planned router name, valid public numeric release version and
+non-regression from the source, then matches its packed manifest; both isolated installs use
 that same versioned archive, not an unversioned source package. Multiple pending minor
 Changesets do not imply an additional minor bump before release.
+
+Bootstrap advancement is tested separately from this ongoing gate. Normal CI/release
+runs also execute a disposable subsequent canonical patch plan with unchanged routing,
+checking both domain-only and opt-in consumer boundaries. Dependency caret ranges
+must retain API floors (router/host/LS/canonical `0.1.0`, core `0.6.0`) and admit the
+exact locally installed version; a compatible older floor does not require an unrelated bump.
 
 Opt-in `esm.mjs` registers the **real** public `createExpressionsDiagnosticProvider`
 beside the domain provider in one public router. It checks missing/mismatched generation,

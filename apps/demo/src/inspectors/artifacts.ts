@@ -1,5 +1,5 @@
+import { type KaladaCstNode, parseKaladaV1Expression } from "@kalada/expression-syntax";
 import type { CompiledExpression, PreparedExpression } from "@kalada/host";
-import { type KaladaCstNode, parseKaladaV1Expression } from "@kalada/syntax";
 import type { DemoEnvironment } from "../schema/environment.js";
 import { environmentSnapshotValue } from "./environment.js";
 import { freeze, inspectSafely, omitted, ownArray, ownData } from "./own.js";

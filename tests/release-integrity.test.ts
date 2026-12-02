@@ -1,12 +1,13 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdir, mkdtemp, rm, unlink, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, unlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { assertApprovedGraph } from "../scripts/approved-projection-graph.js";
 import { validateReleaseIntegrity } from "../scripts/release-integrity.js";
 
 const temporaryDirectories: string[] = [];
+const root = resolve(import.meta.dirname, "..");
 const changeset = `---
 "@example/one": minor
 ---
@@ -28,7 +29,21 @@ async function createRepository(): Promise<{ base: string; repository: string }>
   await mkdir(join(repository, ".changeset"));
   await mkdir(join(repository, "packages/one/src"), { recursive: true });
   await writeFile(join(repository, ".changeset/one.md"), changeset);
-  await writeJson(join(repository, "package.json"), { private: true, workspaces: ["packages/*"] });
+  await writeJson(join(repository, "package.json"), {
+    name: "release-fixture",
+    private: true,
+    workspaces: ["packages/*"],
+    packageManager: "bun@1.4.2",
+    devDependencies: {
+      "@changesets/cli": JSON.parse(await readFile(join(root, "package.json"), "utf8"))
+        .devDependencies["@changesets/cli"],
+    },
+  });
+  await writeFile(join(repository, "bun.lock"), await readFile(join(root, "bun.lock")));
+  await writeFile(
+    join(repository, ".changeset/config.json"),
+    await readFile(join(root, ".changeset/config.json")),
+  );
   await writeJson(join(repository, "packages/one/package.json"), {
     name: "@example/one",
     version: "0.0.0",

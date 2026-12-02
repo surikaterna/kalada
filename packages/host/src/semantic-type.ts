@@ -1,4 +1,4 @@
-import type { KaladaSyntaxStaticType } from "@kalada/syntax";
+import type { KaladaSyntaxStaticType } from "@kalada/expression-syntax";
 import { cloneSerializableData, readOwnDataRecord } from "./serializable.js";
 
 export type SemanticTypeResult =

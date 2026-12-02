@@ -2,33 +2,22 @@ import { spawnSync } from "node:child_process";
 import { cp, lstat, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { copyChangesetReleaseWorkspace } from "./smoke-release-workspace.js";
+import {
+  assertPackedDependencies,
+  assertPackedVersion,
+  assertRouterRelease,
+} from "./packed-release-contract.js";
+import { plannedVersion, readReleasePlan } from "./read-release-plan.js";
+import { copyChangesetReleaseWorkspace, hasPendingReleases } from "./smoke-release-workspace.js";
 
 const root = resolve(import.meta.dirname, "..");
+const workspace = resolve(
+  process.argv.find((arg) => arg.startsWith("--workspace="))?.slice(12) ?? root,
+);
+const expectUnchangedRouter = process.argv.includes("--expect-unchanged-router");
 const fixtures = resolve(root, "tests/consumers");
-const names = ["provider-routing", "core", "syntax", "host", "language-service"];
+const names = ["provider-routing", "core", "expression-syntax", "host", "language-service"];
 const bare = ["provider-routing"];
-
-function numericVersion(version: string): bigint[] {
-  if (!/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(version))
-    throw Error(`Invalid numeric release version: ${version}`);
-  return version.split(".").map(BigInt);
-}
-
-function assertPlannedRouter(
-  source: { name: string; version: string },
-  planned: { name: string; version: string },
-): void {
-  if (source.name !== "@kalada/provider-routing" || planned.name !== source.name)
-    throw Error(`Unexpected router package: ${source.name} -> ${planned.name}`);
-  const from = numericVersion(source.version);
-  const to = numericVersion(planned.version);
-  for (let index = 0; index < from.length; index++) {
-    if (to[index] > from[index]) return;
-    if (to[index] < from[index]) break;
-  }
-  throw Error(`Router release plan did not advance: ${source.version} -> ${planned.version}`);
-}
 
 function run(args: string[], cwd: string): string {
   const [command, ...rest] = args;
@@ -222,7 +211,7 @@ async function browserSmoke(consumer: string, selected: string[], optin: boolean
   console.log(`Browser bundle inputs: ${JSON.stringify(inputs)}`);
   const forbidden = optin
     ? []
-    : ["@kalada/host", "@kalada/syntax", "@kalada/language-service", "@kalada/core"];
+    : ["@kalada/host", "@kalada/expression-syntax", "@kalada/language-service", "@kalada/core"];
   if (
     !inputs.includes("browser.mjs") ||
     !inputs.includes("node_modules/@kalada/provider-routing/dist/index.js") ||
@@ -284,20 +273,33 @@ async function consume(
   console.log(`Packed ${optin ? "opt-in" : "domain-only"} browser/node consumers passed`);
 }
 
-async function release(directory: string): Promise<string> {
+async function release(
+  directory: string,
+): Promise<{ location: string; versions: Map<string, string> }> {
   const location = join(directory, "release");
-  await copyChangesetReleaseWorkspace(root, location);
-  run([resolve(root, "node_modules/.bin/changeset"), "version"], location);
-  return location;
+  await copyChangesetReleaseWorkspace(workspace, location);
+  const plan = await readReleasePlan(location);
+  const versions = new Map<string, string>();
+  for (const name of names)
+    versions.set(`@kalada/${name}`, await plannedVersion(location, name, plan));
+  if (await hasPendingReleases(location))
+    run([resolve(root, "node_modules/.bin/changeset"), "version"], location);
+  console.log(`Expected release versions: ${JSON.stringify(Object.fromEntries(versions))}`);
+  return { location, versions };
 }
 
 async function packPlannedRouter(
   directory: string,
   location: string,
+  expectedVersion: string,
 ): Promise<{ archive: string; version: string }> {
-  const source = await manifest(join(root, "packages/provider-routing/package.json"));
+  const source = await manifest(join(workspace, "packages/provider-routing/package.json"));
+  if (expectUnchangedRouter && expectedVersion !== source.version)
+    throw new Error(
+      `Unrelated release planned a router bump: ${source.version} -> ${expectedVersion}`,
+    );
   const planned = await manifest(join(location, "packages/provider-routing/package.json"));
-  assertPlannedRouter(source, planned);
+  assertRouterRelease(source, planned, expectedVersion);
   const router = await pack(directory, join(location, "packages/provider-routing"));
   const packed = JSON.parse(run(["tar", "-xOf", router, "package/package.json"], root));
   if (packed.name !== planned.name || packed.version !== planned.version)
@@ -311,10 +313,13 @@ async function packPlannedRouter(
 async function main(): Promise<void> {
   const directory = await mkdtemp(join(tmpdir(), "kalada-packed-router-"));
   try {
-    const location = await release(directory);
+    const { location, versions: expected } = await release(directory);
+    const expectedRouter = expected.get("@kalada/provider-routing");
+    if (!expectedRouter) throw new Error("Router missing from projected graph");
     const { archive: router, version: routerVersion } = await packPlannedRouter(
       directory,
       location,
+      expectedRouter,
     );
     await consume(directory, [router], bare, false, routerVersion);
     const archives = await Promise.all(
@@ -329,15 +334,14 @@ async function main(): Promise<void> {
       const packed = JSON.parse(run(["tar", "-xOf", archive, "package/package.json"], root));
       versions.set(packed.name, packed.version);
       if (packed.name !== `@kalada/${names[index]}`) throw Error("Wrong packed package");
+      const expectedVersion = expected.get(packed.name);
+      if (!expectedVersion) throw new Error("Packed package missing from projected graph");
+      assertPackedVersion(packed.name, packed.version, expectedVersion);
       console.log(`${packed.name}@${packed.version}: ${JSON.stringify(packed.dependencies ?? {})}`);
     }
     for (const archive of archives) {
       const packed = JSON.parse(run(["tar", "-xOf", archive, "package/package.json"], root));
-      for (const [name, range] of Object.entries(packed.dependencies ?? {})) {
-        const version = versions.get(name);
-        if (!version || range !== `^${version}`)
-          throw Error(`${packed.name} requires ${name}@${range}, not local ${version}`);
-      }
+      assertPackedDependencies(packed.name, packed.dependencies, versions);
     }
     await consume(directory, archives, names, true, routerVersion);
   } finally {

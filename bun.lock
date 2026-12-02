@@ -36,9 +36,9 @@
         "@kalada/adapter-scheman": "workspace:*",
         "@kalada/codemirror": "workspace:*",
         "@kalada/core": "workspace:*",
+        "@kalada/expression-syntax": "workspace:*",
         "@kalada/host": "workspace:*",
         "@kalada/language-service": "workspace:*",
-        "@kalada/syntax": "workspace:*",
         "@scheman/core": "2.0.0",
       },
       "devDependencies": {
@@ -47,17 +47,17 @@
     },
     "packages/adapter-scheman": {
       "name": "@kalada/adapter-scheman",
-      "version": "0.0.0",
+      "version": "0.1.0",
       "dependencies": {
-        "@kalada/host": "^0.0.0",
+        "@kalada/host": "^0.1.0",
         "@scheman/core": "^2.0.0",
       },
     },
     "packages/codemirror": {
       "name": "@kalada/codemirror",
-      "version": "0.0.0",
+      "version": "0.2.0",
       "dependencies": {
-        "@kalada/language-service": "^0.0.0",
+        "@kalada/language-service": "^0.1.0",
       },
       "devDependencies": {
         "@codemirror/autocomplete": "6.20.3",
@@ -76,42 +76,57 @@
     },
     "packages/core": {
       "name": "@kalada/core",
-      "version": "0.5.0",
+      "version": "0.6.0",
+    },
+    "packages/expression-editor": {
+      "name": "@kalada/expression-editor",
+      "version": "0.0.0",
+      "dependencies": {
+        "@kalada/expression-syntax": "^0.0.0",
+      },
+      "devDependencies": {
+        "@codemirror/state": "6.7.6",
+        "@codemirror/view": "6.43.13",
+      },
+      "peerDependencies": {
+        "@codemirror/state": "^6.7.6",
+        "@codemirror/view": "^6.43.13",
+      },
+    },
+    "packages/expression-syntax": {
+      "name": "@kalada/expression-syntax",
+      "version": "0.0.0",
+      "dependencies": {
+        "@kalada/core": "^0.6.0",
+      },
     },
     "packages/host": {
       "name": "@kalada/host",
-      "version": "0.0.0",
+      "version": "0.1.0",
       "dependencies": {
-        "@kalada/core": "^0.5.0",
-        "@kalada/syntax": "^0.0.0",
+        "@kalada/core": "^0.6.0",
+        "@kalada/expression-syntax": "^0.0.0",
       },
     },
     "packages/language-service": {
       "name": "@kalada/language-service",
-      "version": "0.0.0",
+      "version": "0.1.0",
       "dependencies": {
-        "@kalada/core": "^0.5.0",
-        "@kalada/host": "^0.0.0",
-        "@kalada/syntax": "^0.0.0",
+        "@kalada/core": "^0.6.0",
+        "@kalada/expression-syntax": "^0.0.0",
+        "@kalada/host": "^0.1.0",
       },
     },
     "packages/projection": {
       "name": "@kalada/projection",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "dependencies": {
-        "@kalada/core": "^0.5.0",
+        "@kalada/core": "^0.6.0",
       },
     },
     "packages/provider-routing": {
       "name": "@kalada/provider-routing",
-      "version": "0.0.0",
-    },
-    "packages/syntax": {
-      "name": "@kalada/syntax",
-      "version": "0.0.0",
-      "dependencies": {
-        "@kalada/core": "^0.5.0",
-      },
+      "version": "0.1.0",
     },
   },
   "packages": {
@@ -251,6 +266,10 @@
 
     "@kalada/demo": ["@kalada/demo@workspace:apps/demo"],
 
+    "@kalada/expression-editor": ["@kalada/expression-editor@workspace:packages/expression-editor"],
+
+    "@kalada/expression-syntax": ["@kalada/expression-syntax@workspace:packages/expression-syntax"],
+
     "@kalada/host": ["@kalada/host@workspace:packages/host"],
 
     "@kalada/language-service": ["@kalada/language-service@workspace:packages/language-service"],
@@ -258,8 +277,6 @@
     "@kalada/projection": ["@kalada/projection@workspace:packages/projection"],
 
     "@kalada/provider-routing": ["@kalada/provider-routing@workspace:packages/provider-routing"],
-
-    "@kalada/syntax": ["@kalada/syntax@workspace:packages/syntax"],
 
     "@lezer/common": ["@lezer/common@1.5.2", "", {}, "sha512-sxQE460fPZyU3sdc8lafxiPwJHBzZRy/udNFynGQky1SePYBdhkBl1kOagA9uT3pxR8K09bOrmTUqA9wb/PjSQ=="],
 

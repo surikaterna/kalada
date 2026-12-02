@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process";
 import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
+import { prepareSmokeRelease } from "./prepare-smoke-release.js";
 
 interface PackResult {
   readonly filename: string;
@@ -31,7 +32,14 @@ function run(command: string[], cwd: string): string {
 
 function pack(directory: string, packageName: string): PackResult {
   const output = run(
-    ["npm", "pack", "--json", "--workspace", packageName, "--pack-destination", directory],
+    [
+      "npm",
+      "pack",
+      "--json",
+      join(directory, "release/packages", packageName.replace("@kalada/", "")),
+      "--pack-destination",
+      directory,
+    ],
     root,
   );
   const [result] = JSON.parse(output) as PackResult[];
@@ -138,8 +146,9 @@ function assertVendorsAbsent(directory: string): void {
 async function main(): Promise<void> {
   const directory = await mkdtemp(join(tmpdir(), "kalada-host-smoke-"));
   try {
+    await prepareSmokeRelease(root, join(directory, "release"));
     const core = pack(directory, "@kalada/core");
-    const syntax = pack(directory, "@kalada/syntax");
+    const syntax = pack(directory, "@kalada/expression-syntax");
     const host = pack(directory, "@kalada/host");
     const archive = join(directory, host.filename);
     assertManifest(archive);

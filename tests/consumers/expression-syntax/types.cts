@@ -1,4 +1,4 @@
-import syntax = require("@kalada/syntax");
+import syntax = require("@kalada/expression-syntax");
 const direct: syntax.KaladaDirectLocationOutcome = syntax.checkKaladaV1DirectLocation(
   "line.quantity",
   {
@@ -28,6 +28,9 @@ if (!rejected.ok) {
 }
 
 const parsed: syntax.KaladaParseResult = syntax.parseKaladaV1Expression("true");
+const classification: syntax.KaladaExpressionClassification =
+  syntax.classifyKaladaV1Expression(parsed);
+void classification.spans;
 const guest: syntax.ExperimentalKaladaV1GuestPrefixResult =
   syntax.experimentalParseKaladaV1GuestExpressionPrefix("{true}", 1);
 void guest.stop;

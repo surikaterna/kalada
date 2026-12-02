@@ -33,14 +33,18 @@ jobs:
           node-version: 24.8.0
           registry-url: https://registry.npmjs.org
       - run: bun install --frozen-lockfile
+      - run: bunx playwright install --with-deps chromium
       - run: bun run lint
       - run: bun run typecheck
       - run: bun run test
       - run: bun run build
       - run: bun run package:smoke
       - run: bun run projection:smoke
-      - run: bun run syntax:smoke
-      - run: bun run syntax:browser-smoke
+      - run: bun run expression-syntax:smoke
+      - run: bun run expression-syntax:browser-smoke
+      - run: bun run expression-editor:smoke
+      - run: bun run expression-editor:browser-smoke
+      - run: bun run provider-routing:packed-consumers
       - name: Open release PR or publish approved versions
         uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
         with:

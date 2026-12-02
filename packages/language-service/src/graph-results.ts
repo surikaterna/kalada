@@ -1,5 +1,5 @@
+import { parseKaladaV1Expression } from "@kalada/expression-syntax";
 import type { EditorEdge, EditorNode, ProvenanceEntry } from "@kalada/host";
-import { parseKaladaV1Expression } from "@kalada/syntax";
 import type {
   CandidatePresence,
   CandidateSupport,

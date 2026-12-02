@@ -1,4 +1,10 @@
 export type {
+  KaladaExpressionClassification,
+  KaladaExpressionSpan,
+  KaladaExpressionSpanKind,
+} from "./classification.js";
+export { classifyKaladaV1Expression } from "./classification.js";
+export type {
   KaladaBinaryCstNode,
   KaladaBinaryOperator,
   KaladaConditionalCstNode,

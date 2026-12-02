@@ -12,11 +12,13 @@ import { tmpdir } from "node:os";
 import { dirname, isAbsolute, relative, resolve } from "node:path";
 import * as ts from "typescript";
 import { describe, expect, it } from "vitest";
+import { assertWorkspaceCaret } from "../scripts/expression-release-contract.js";
 import { importsModule, isModuleCall, moduleSpecifier } from "./module-specifiers.js";
 
 const root = resolve(import.meta.dirname, "..");
 const codeMirror = resolve(root, "packages/codemirror");
 const core = resolve(root, "packages/core");
+const expressionSyntax = resolve(root, "packages/expression-syntax");
 const host = resolve(root, "packages/host");
 const languageService = resolve(root, "packages/language-service");
 
@@ -96,16 +98,23 @@ async function readJson(path: string): Promise<Record<string, unknown>> {
   return JSON.parse(await readFile(path, "utf8")) as Record<string, unknown>;
 }
 
-async function internalDependencies(names: readonly string[]): Promise<Record<string, string>> {
-  const entries = await Promise.all(
+async function assertInternalDependencies(
+  dependencies: Record<string, string>,
+  names: readonly string[],
+): Promise<void> {
+  expect(Object.keys(dependencies).sort()).toEqual(names.map((name) => `@kalada/${name}`).sort());
+  await Promise.all(
     names.map(async (name) => {
       const manifest = await readJson(resolve(root, "packages", name, "package.json"));
       expect(manifest.name).toBe(`@kalada/${name}`);
       expect(manifest.version).toMatch(/^\d+\.\d+\.\d+$/u);
-      return [`@kalada/${name}`, `^${manifest.version}`];
+      assertWorkspaceCaret(
+        dependencies[`@kalada/${name}`],
+        String(manifest.version),
+        name === "core" ? "0.6.0" : "0.1.0",
+      );
     }),
   );
-  return Object.fromEntries(entries);
 }
 
 describe("package boundaries", () => {
@@ -120,11 +129,12 @@ describe("package boundaries", () => {
       "adapter-scheman",
       "codemirror",
       "core",
+      "expression-editor",
+      "expression-syntax",
       "host",
       "language-service",
       "projection",
       "provider-routing",
-      "syntax",
     ]);
   });
 
@@ -219,7 +229,7 @@ describe("package boundaries", () => {
     const filePath = resolve(directory, "src/index.ts");
     for (const source of [
       'import "@kalada/core";',
-      'import thing from "@kalada/syntax";',
+      'import thing from "@kalada/expression-syntax";',
       'export { thing } from "@kalada/host";',
       'require("@kalada/core");',
       'import("@kalada/core");',
@@ -263,16 +273,52 @@ describe("package boundaries", () => {
 
   it("keeps host limited to Kalada dependencies and free of schema vendors", async () => {
     const manifest = await readJson(resolve(host, "package.json"));
-    expect(manifest.dependencies).toEqual(await internalDependencies(["core", "syntax"]));
+    await assertInternalDependencies(manifest.dependencies as Record<string, string>, [
+      "core",
+      "expression-syntax",
+    ]);
     for (const field of ["optionalDependencies", "peerDependencies"]) {
       expect(manifest[field], field).toBeUndefined();
     }
     expect(JSON.stringify(manifest)).not.toMatch(/@scheman\/core|zod/iu);
   });
 
+  it("keeps expression syntax headless with only public core or local source imports", async () => {
+    const manifest = await readJson(resolve(expressionSyntax, "package.json"));
+    await assertInternalDependencies(manifest.dependencies as Record<string, string>, ["core"]);
+    for (const field of ["optionalDependencies", "peerDependencies", "bundledDependencies"]) {
+      expect(manifest[field], field).toBeUndefined();
+    }
+    const paths = await routingProductionFiles(resolve(expressionSyntax, "src"));
+    for (const path of paths.filter((path) => !path.includes("/__tests__/"))) {
+      const source = await readFile(path, "utf8");
+      const file = ts.createSourceFile(path, source, ts.ScriptTarget.Latest, true);
+      function visit(node: ts.Node): void {
+        const specifier = moduleSpecifier(node);
+        if (isModuleCall(node)) expect(specifier, path).toBeDefined();
+        if (specifier) {
+          expect(ts.isStringLiteral(specifier), path).toBe(true);
+          const text = ts.isStringLiteral(specifier) ? specifier.text : "";
+          const local =
+            text.startsWith("./") && insidePackage(expressionSyntax, resolve(dirname(path), text));
+          expect(local || text === "@kalada/core", `${path}: ${text}`).toBe(true);
+        }
+        ts.forEachChild(node, visit);
+      }
+      visit(file);
+      expect(source, path).not.toMatch(
+        /\b(?:window|process|Buffer)\s*\.|\bdocument\.(?:createElement|querySelector|getElementById)|@codemirror/u,
+      );
+    }
+  });
+
   it("keeps language service on public Kalada dependencies", async () => {
     const manifest = await readJson(resolve(languageService, "package.json"));
-    expect(manifest.dependencies).toEqual(await internalDependencies(["core", "host", "syntax"]));
+    await assertInternalDependencies(manifest.dependencies as Record<string, string>, [
+      "core",
+      "host",
+      "expression-syntax",
+    ]);
     const hostSource = await readFile(resolve(host, "src/index.ts"), "utf8");
     expect(hostSource).not.toContain("@kalada/language-service");
     const source = await productionSource(resolve(languageService, "src"));
@@ -291,7 +337,7 @@ describe("package boundaries", () => {
     expect(source).not.toMatch(/codemirror|vscode|json-rpc|node:fs|node:net|\.evaluate\s*\(/iu);
     const imports = [...source.matchAll(/from\s+["']([^"']+)["']/gu)].map((match) => match[1]);
     expect(imports.filter((name) => name?.startsWith("@"))).toEqual(
-      expect.arrayContaining(["@kalada/core", "@kalada/host", "@kalada/syntax"]),
+      expect.arrayContaining(["@kalada/core", "@kalada/host", "@kalada/expression-syntax"]),
     );
     expect(imports.every((name) => name?.startsWith(".") || name?.startsWith("@kalada/"))).toBe(
       true,
@@ -329,7 +375,12 @@ describe("package boundaries", () => {
       readonly lib?: readonly string[];
     };
     expect(codeMirrorCompiler.lib).toContain("DOM");
-    for (const directory of [core, host, languageService]) {
+    for (const directory of [
+      core,
+      host,
+      languageService,
+      resolve(root, "packages/expression-syntax"),
+    ]) {
       const config = await readJson(resolve(directory, "tsconfig.json"));
       const compiler = config.compilerOptions as { readonly lib?: readonly string[] };
       expect(compiler.lib).toBeUndefined();

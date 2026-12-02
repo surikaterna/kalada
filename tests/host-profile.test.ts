@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { parseGuestExpressionPrefix } from "../packages/syntax/src/guest-boundary.js";
-import { lowerKaladaV1Expression, parseKaladaV1Expression } from "../packages/syntax/src/index.js";
+import { parseGuestExpressionPrefix } from "../packages/expression-syntax/src/guest-boundary.js";
+import {
+  lowerKaladaV1Expression,
+  parseKaladaV1Expression,
+} from "../packages/expression-syntax/src/index.js";
 import {
   compose,
   Meter,

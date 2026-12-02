@@ -1,9 +1,9 @@
+import { experimentalParseKaladaV1GuestExpressionPrefix } from "@kalada/expression-syntax";
 import {
   type CompositionGuest,
   type CompositionProfile,
   createCompositionRouter,
 } from "@kalada/provider-routing";
-import { experimentalParseKaladaV1GuestExpressionPrefix } from "@kalada/syntax";
 
 const profile: CompositionProfile = {
   version: 1,

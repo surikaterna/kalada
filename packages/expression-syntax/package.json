@@ -1,12 +1,12 @@
 {
-  "name": "@kalada/syntax",
-  "version": "0.1.0",
+  "name": "@kalada/expression-syntax",
+  "version": "0.0.0",
   "description": "Lossless source tooling for the Kalada expression language",
   "license": "MIT",
   "repository": {
     "type": "git",
     "url": "https://github.com/surikaterna/kalada",
-    "directory": "packages/syntax"
+    "directory": "packages/expression-syntax"
   },
   "type": "module",
   "sideEffects": false,

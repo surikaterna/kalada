@@ -1,5 +1,5 @@
-import { lowerKaladaV1Expression } from "../../packages/syntax/src/lower.js";
-import type { KaladaLowerOutcome } from "../../packages/syntax/src/public-types.js";
+import { lowerKaladaV1Expression } from "../../packages/expression-syntax/src/lower.js";
+import type { KaladaLowerOutcome } from "../../packages/expression-syntax/src/public-types.js";
 import { compose, type GuestResult, Meter, type Outcome, type Snapshot } from "./host-profile.js";
 import { kaladaGuest } from "./kalada-guest.js";
 

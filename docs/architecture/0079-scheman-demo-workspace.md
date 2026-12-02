@@ -12,7 +12,7 @@
 Deliver a private **`apps/demo`** package: **Vite + TypeScript + plain DOM + CodeMirror 6**. No UI framework
 is justified for this initial workspace. Use `@kalada/host`, `@kalada/language-service`,
 `@kalada/codemirror`, `@kalada/adapter-scheman`, public `@scheman/core`, and the explicit validator below.
-Use public `@kalada/syntax` for recovery CST inspection, and public core value types for DTO visitors.
+Use public `@kalada/expression-syntax` for recovery CST inspection, and public core value types for DTO visitors.
 Root workspaces gain `apps/*` only during implementation. No umbrella import or heavyweight core feature.
 
 Required DAG is **#73 + #76 + #78**, replacing the issue body's obsolete #75 requirement. #73/#76 are
@@ -36,7 +36,7 @@ Sources to read, not private APIs to import:
   [compile](../../packages/host/src/compile-expression.ts),
   [link](../../packages/host/src/link-expression.ts).
 - [LS contracts](../../packages/language-service/src/contracts.ts),
-  [syntax public types](../../packages/syntax/src/public-types.ts).
+  [syntax public types](../../packages/expression-syntax/src/public-types.ts).
 - Public [@scheman/core 2.0.0 declarations](https://unpkg.com/@scheman/core@2.0.0/dist/index.d.ts),
   [JSON provider source](https://github.com/spralle/scheman/blob/main/packages/core/src/providers/json-schema/index.ts),
   [ingestion source](https://github.com/spralle/scheman/blob/main/packages/core/src/ingest-document.ts).

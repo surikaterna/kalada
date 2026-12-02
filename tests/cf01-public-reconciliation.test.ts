@@ -1,14 +1,14 @@
 import {
+  experimentalParseKaladaV1GuestExpressionPrefix,
+  lowerKaladaV1Expression,
+  parseKaladaV1Expression,
+} from "@kalada/expression-syntax";
+import {
   type CompositionGuest,
   type CompositionOutcome,
   type CompositionRequest,
   createCompositionRouter,
 } from "@kalada/provider-routing";
-import {
-  experimentalParseKaladaV1GuestExpressionPrefix,
-  lowerKaladaV1Expression,
-  parseKaladaV1Expression,
-} from "@kalada/syntax";
 import { describe, expect, it } from "vitest";
 import { integratedTinyRecovery } from "./fixtures/integrated-tiny-recovery.js";
 

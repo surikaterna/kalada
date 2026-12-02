@@ -5,7 +5,7 @@
     "baseUrl": "../..",
     "paths": {
       "@kalada/core": ["packages/core/src/index.ts"],
-      "@kalada/syntax": ["packages/syntax/src/index.ts"]
+      "@kalada/expression-syntax": ["packages/expression-syntax/src/index.ts"]
     }
   },
   "include": ["src/**/*.ts"]

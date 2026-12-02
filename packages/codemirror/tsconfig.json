@@ -8,7 +8,7 @@
       "@kalada/core": ["packages/core/src/index.ts"],
       "@kalada/host": ["packages/host/src/index.ts"],
       "@kalada/language-service": ["packages/language-service/src/index.ts"],
-      "@kalada/syntax": ["packages/syntax/src/index.ts"]
+      "@kalada/expression-syntax": ["packages/expression-syntax/src/index.ts"]
     }
   },
   "include": ["src/**/*.ts"]

@@ -4,12 +4,12 @@
   "base": "/kalada/",
   "files": [
     {
-      "file": "assets/environment-BP8SheVg.js",
-      "sha256": "8bb73a03459c2df3b79d144d5fa0923b23d2472a3aa7b3627e575f5eec229ac8",
+      "file": "assets/environment-CthjmXL7.js",
+      "sha256": "4d774c7030e4f9de3607abfd21a3c52f00b2f62ede459a82591191147c8ae60a",
       "closure": "lazy-environment",
       "imports": [
         {
-          "name": "static:./index-Cnq2rU07.js",
+          "name": "static:./index-Cpxvo5EN.js",
           "count": 1
         }
       ],
@@ -90,12 +90,12 @@
       ]
     },
     {
-      "file": "assets/index-Cnq2rU07.js",
-      "sha256": "845b0387057f8a1e9f78afa90793bf428890dd4b7161e07a67b8e72f3d283a04",
+      "file": "assets/index-Cpxvo5EN.js",
+      "sha256": "190b3c5a46d2e373ebf041986cab510cf388f8139a7c6dbf8cc59ea7b455c67c",
       "closure": "entry-static",
       "imports": [
         {
-          "name": "dynamic:./environment-BP8SheVg.js",
+          "name": "dynamic:./environment-CthjmXL7.js",
           "count": 1
         }
       ],
@@ -261,6 +261,24 @@
         "packages/core/src/kalada-v1/temporal-evaluation.ts",
         "packages/core/src/kalada-v1/temporal.ts",
         "packages/core/src/kalada-v1/values.ts",
+        "packages/expression-syntax/src/diagnostics.ts",
+        "packages/expression-syntax/src/dispatch.ts",
+        "packages/expression-syntax/src/format.ts",
+        "packages/expression-syntax/src/freeze.ts",
+        "packages/expression-syntax/src/lex-literals.ts",
+        "packages/expression-syntax/src/lexer.ts",
+        "packages/expression-syntax/src/limits.ts",
+        "packages/expression-syntax/src/lower.ts",
+        "packages/expression-syntax/src/operators.ts",
+        "packages/expression-syntax/src/parse.ts",
+        "packages/expression-syntax/src/parser-budget.ts",
+        "packages/expression-syntax/src/parser-types.ts",
+        "packages/expression-syntax/src/parser.ts",
+        "packages/expression-syntax/src/reference-environment.ts",
+        "packages/expression-syntax/src/semantic-inference.ts",
+        "packages/expression-syntax/src/semantic-query.ts",
+        "packages/expression-syntax/src/source-map.ts",
+        "packages/expression-syntax/src/static-types.ts",
         "packages/host/src/capability-snapshot.ts",
         "packages/host/src/compile-expression.ts",
         "packages/host/src/compile-options.ts",
@@ -285,24 +303,6 @@
         "packages/language-service/src/service.ts",
         "packages/language-service/src/tooling-graph.ts",
         "packages/language-service/src/tooling.ts",
-        "packages/syntax/src/diagnostics.ts",
-        "packages/syntax/src/dispatch.ts",
-        "packages/syntax/src/format.ts",
-        "packages/syntax/src/freeze.ts",
-        "packages/syntax/src/lex-literals.ts",
-        "packages/syntax/src/lexer.ts",
-        "packages/syntax/src/limits.ts",
-        "packages/syntax/src/lower.ts",
-        "packages/syntax/src/operators.ts",
-        "packages/syntax/src/parse.ts",
-        "packages/syntax/src/parser-budget.ts",
-        "packages/syntax/src/parser-types.ts",
-        "packages/syntax/src/parser.ts",
-        "packages/syntax/src/reference-environment.ts",
-        "packages/syntax/src/semantic-inference.ts",
-        "packages/syntax/src/semantic-query.ts",
-        "packages/syntax/src/source-map.ts",
-        "packages/syntax/src/static-types.ts",
         "virtual:vite/preload-helper.js"
       ]
     },
@@ -317,7 +317,7 @@
     },
     {
       "file": "index.html",
-      "sha256": "68f4945d408c974e0ffa3be1739062607f8cfe8cc5135c469cdb5a7b4c9e5a4b",
+      "sha256": "a8b79511cb6a000ddf744be80d78b7455b484ea7824c6fb0862f4eafa3a2dbd1",
       "closure": "shell",
       "imports": [],
       "capabilities": [],

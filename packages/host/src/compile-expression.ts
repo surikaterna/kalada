@@ -4,7 +4,7 @@ import {
   type KaladaParseOptions,
   lowerKaladaV1Expression,
   parseKaladaV1Expression,
-} from "@kalada/syntax";
+} from "@kalada/expression-syntax";
 import {
   HOST_COMPILE_OPTIONS_CONTRACT,
   type NormalizedCompileOptions,

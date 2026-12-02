@@ -2,6 +2,8 @@ import { spawnSync } from "node:child_process";
 import { cp, mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
+import { assertPackedDependencies } from "./packed-release-contract.js";
+import { plannedVersion, readReleasePlan } from "./read-release-plan.js";
 import { copyChangesetReleaseWorkspace, hasPendingReleases } from "./smoke-release-workspace.js";
 
 interface PackResult {
@@ -10,6 +12,9 @@ interface PackResult {
 }
 
 const root = resolve(import.meta.dirname, "..");
+const workspace = resolve(
+  process.argv.find((arg) => arg.startsWith("--workspace="))?.slice(12) ?? root,
+);
 const fixtures = resolve(root, "tests/consumers/language-service");
 const browserOnly = process.argv.includes("--browser-only");
 
@@ -30,21 +35,28 @@ function run(command: string[], cwd: string): string {
 }
 
 async function createReleasePlan(directory: string): Promise<void> {
-  await copyChangesetReleaseWorkspace(root, directory);
+  await copyChangesetReleaseWorkspace(workspace, directory);
+  const plan = await readReleasePlan(directory);
+  const expectedVersion = await plannedVersion(directory, "language-service", plan);
+  const hostVersion = await plannedVersion(directory, "host", plan);
+  const syntaxVersion = await plannedVersion(directory, "expression-syntax", plan);
+  const coreVersion = await plannedVersion(directory, "core", plan);
   if (await hasPendingReleases(directory))
     run([resolve(root, "node_modules/.bin/changeset"), "version"], directory);
   const manifest = JSON.parse(
     await readFile(join(directory, "packages/language-service/package.json"), "utf8"),
   );
-  if (manifest.version !== "0.1.0") throw new Error("Unexpected language-service release version");
-  const expected = {
-    "@kalada/core": "^0.6.0",
-    "@kalada/host": "^0.1.0",
-    "@kalada/syntax": "^0.1.0",
-  };
-  if (JSON.stringify(manifest.dependencies) !== JSON.stringify(expected)) {
-    throw new Error("Changesets did not rewrite language-service dependency release lines");
-  }
+  if (manifest.version !== expectedVersion)
+    throw new Error("Unexpected language-service release version");
+  assertPackedDependencies(
+    manifest.name,
+    manifest.dependencies,
+    new Map([
+      ["@kalada/core", coreVersion],
+      ["@kalada/host", hostVersion],
+      ["@kalada/expression-syntax", syntaxVersion],
+    ]),
+  );
 }
 
 function pack(directory: string, packageDirectory: string): PackResult {
@@ -151,7 +163,7 @@ async function main(): Promise<void> {
   try {
     const release = join(directory, "release");
     await createReleasePlan(release);
-    const packages = ["core", "syntax", "host", "language-service"].map((name) =>
+    const packages = ["core", "expression-syntax", "host", "language-service"].map((name) =>
       pack(directory, join(release, "packages", name)),
     );
     const archive = join(directory, (packages[3] as PackResult).filename);

@@ -1,4 +1,3 @@
-import type { NormalizedEnvironment, Utf16Position } from "@kalada/host";
 import {
   type KaladaCstNode,
   type KaladaLowerOptions,
@@ -7,7 +6,8 @@ import {
   type KaladaSyntaxDiagnostic,
   parseKaladaV1Expression,
   queryKaladaV1Semantics,
-} from "@kalada/syntax";
+} from "@kalada/expression-syntax";
+import type { NormalizedEnvironment, Utf16Position } from "@kalada/host";
 import type {
   CancellationToken,
   CandidatePresence,

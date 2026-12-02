@@ -1,5 +1,5 @@
 import type { KaladaV1Diagnostic } from "@kalada/core";
-import type { KaladaSyntaxDiagnostic, KaladaSyntaxStaticType } from "@kalada/syntax";
+import type { KaladaSyntaxDiagnostic, KaladaSyntaxStaticType } from "@kalada/expression-syntax";
 import type { EditorGraph, HostPath, ManualEditorShapeDocument } from "./editor-types.js";
 
 export type SerializablePrimitive = null | boolean | number | string;

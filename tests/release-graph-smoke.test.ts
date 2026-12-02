@@ -8,7 +8,7 @@ import { validateReleaseIntegrity } from "../scripts/release-integrity.js";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const directories: string[] = [];
-const names = ["core", "projection", "syntax", "host"] as const;
+const names = ["core", "projection", "expression-syntax", "host"] as const;
 
 function run(cwd: string, executable: string, ...args: string[]): string {
   const result = spawnSync(executable, args, {
@@ -99,7 +99,7 @@ async function baseFixture(repository: string): Promise<string> {
     await put(repository, `packages/${name}/package.json`, current);
     await rm(join(repository, `packages/${name}/CHANGELOG.md`), { force: true });
   }
-  for (const name of ["syntax", "host"] as const) {
+  for (const name of ["expression-syntax", "host"] as const) {
     await put(repository, `packages/${name}/package.json`, {
       name: `@kalada/${name}`,
       version: "0.1.0",
@@ -112,7 +112,22 @@ async function baseFixture(repository: string): Promise<string> {
     { recursive: true },
   );
   await symlink(join(root, "node_modules"), join(repository, "node_modules"), "dir");
-  await put(repository, "package.json", { private: true, workspaces: ["packages/*"] });
+  await put(repository, "package.json", {
+    name: "release-fixture",
+    private: true,
+    workspaces: ["packages/*"],
+    packageManager: "bun@1.4.2",
+    devDependencies: {
+      "@changesets/cli": JSON.parse(await readFile(join(root, "package.json"), "utf8"))
+        .devDependencies["@changesets/cli"],
+    },
+  });
+  await put(
+    repository,
+    ".changeset/config.json",
+    await readFile(join(root, ".changeset/config.json"), "utf8"),
+  );
+  await put(repository, "bun.lock", await readFile(join(root, "bun.lock"), "utf8"));
   await put(
     repository,
     ".changeset/core.md",
@@ -124,6 +139,8 @@ async function baseFixture(repository: string): Promise<string> {
     "git",
     "add",
     "package.json",
+    ".changeset/config.json",
+    "bun.lock",
     ".changeset/core.md",
     ...names.map((name) => `packages/${name}/package.json`),
   );
@@ -190,11 +207,11 @@ it("validates the generated dependent graph and rejects tampered ranges, depende
     [
       ["@kalada/core", "0.6.0"],
       ["@kalada/projection", "0.1.1"],
-      ["@kalada/syntax", "0.1.1"],
+      ["@kalada/expression-syntax", "0.1.1"],
       ["@kalada/host", "0.1.1"],
     ].sort(),
   );
-  for (const name of ["syntax", "host"] as const) {
+  for (const name of ["expression-syntax", "host"] as const) {
     const original = await manifest(repository, name);
     for (const range of ["^0.5.0", "https://evil.example/core.tgz"]) {
       await put(repository, `packages/${name}/package.json`, {
